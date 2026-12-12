@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's for dinner?</title>
+<meta name="claude:search" content="A recipe finder app that works offline: add the ingredients you have, tap what you fancy, how you feel and the season, and it picks from over 300 built-in dishes, from classics and viral TikTok recipes to adventurous world food and original recipes with full methods. Each dish has a 1 to 10 spice gauge with a find-similar-heat option, links to BBC Good Food, Waitrose and TikTok, and ingredient swaps. Tomato-red app bar, chip pickers and recipe cards, like a fridge-raid or what-to-cook generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#d7263d,#b51d33);--bg:light-dark(#fff8f5,#140e0d);--card:light-dark(#ffffff,#211817);--ink:light-dark(#1d1514,#f6eeec);--soft:light-dark(#f6ebe5,#2c201f);--line:light-dark(#ecdcd4,#3b2c2a);--yel:#ffc93c;--mut:light-dark(#6e5d59,#bba9a5);--tt:light-dark(#111,#f2f2f2);--grn:light-dark(#2f6b3a,#7fc98b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;transition:transform .25s ease}
+body.hide .bar{transform:translateY(-100%)}
+.bar .in{max-width:1240px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar h1{font-size:28px;flex:1}
+.tabs{display:flex;background:rgba(0,0,0,.2);border-radius:999px;padding:4px}
+.tabs button{border:0;background:none;color:#fff;font-weight:700;padding:8px 18px;border-radius:999px;min-height:40px}
+.tabs button[aria-selected=true]{background:#fff;color:#1d1514}
+.count{background:var(--yel);color:#1d1514;border-radius:999px;padding:0 7px;font-size:13px;margin-left:4px}
+</style>
+<div class="bar"><div class="in">
+ <h1>What's for dinner?</h1>
+ <div class="tabs" role="tablist">
+  <button role="tab" id="tDisc" aria-selected="true">Discover</button>
+  <button role="tab" id="tSaved" aria-selected="false">Saved <span class="count" id="sCount">0</span></button>
+ </div>
+</div></div>
+
+<style>
+.app{max-width:1240px;margin:0 auto;padding:20px 18px 40px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:26px;align-items:start}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+.form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;display:grid;gap:18px;position:sticky;top:84px;transition:top .25s ease}
+body.hide .form{top:16px}
+@media(max-width:860px){.form{position:static}}
+.form h2{font-size:21px;margin-bottom:8px}
+.step{display:flex;gap:8px;align-items:center}
+.step b{background:var(--red);color:#fff;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;flex:none;font-family:Figtree,sans-serif}
+.ingrow{display:flex;gap:8px}
+.ingrow input,.more select,.find input{flex:1;width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:46px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 13px;min-height:42px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--soft);border-radius:14px;padding:4px;gap:2px}
+.seg button{border:0;background:none;border-radius:10px;padding:8px 2px;min-height:44px;font-weight:700;font-size:14px;line-height:1.15}
+.seg button small{display:block;font-size:11px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12);color:var(--red)}
+.tag{display:inline-flex;align-items:center;gap:4px;background:var(--yel);color:#1d1514;border-radius:999px;padding:4px 4px 4px 12px;font-weight:700}
+.tag button{border:0;background:rgba(0,0,0,.1);width:30px;height:30px;border-radius:50%;font-size:17px;line-height:1;color:#1d1514}
+#tags:not(:empty){margin-top:10px}
+.btn{border:0;border-radius:14px;padding:12px 18px;min-height:46px;font-weight:800}
+.add{background:var(--ink);color:var(--bg)}
+.toggle{display:flex;align-items:center;gap:12px;font-weight:700;cursor:pointer}
+.toggle input{appearance:none;width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .2s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle input:checked{background:var(--tt)}
+.toggle input:checked::after{left:23px}
+.toggle small{display:block;font-weight:400;color:var(--mut)}
+details.more summary{font-weight:700;cursor:pointer;min-height:32px}
+.more .g{display:grid;gap:12px;margin-top:10px}
+.more label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.range{display:flex;align-items:center;gap:10px}
+.range input{flex:1;accent-color:var(--red);height:32px}
+.range output{font-weight:800;min-width:5.5em;text-align:right}
+.go{display:flex;gap:8px}
+#go{flex:1;background:var(--red);color:#fff;font-size:18px}
+#surp{background:var(--soft);color:var(--ink)}
+#hint{color:var(--red);font-weight:700;font-size:14px;margin:-8px 0 0}
+#hint:empty{display:none}
+</style>
+<main class="app" id="vDisc">
+ <form class="form" id="f" autocomplete="off">
+  <div>
+   <h2 class="step"><b>1</b>What have you got?</h2>
+   <div class="ingrow">
+    <input id="ing" placeholder="e.g. chicken, rice, feta" aria-label="Add an ingredient">
+    <button type="button" class="btn add" id="addIng">Add</button>
+   </div>
+   <div id="tags" class="chips"></div>
+  </div>
+  <div>
+   <h2 class="step"><b>2</b>What do you fancy?</h2>
+   <div class="chips" id="crave"></div>
+  </div>
+  <div>
+   <h2 class="step"><b>3</b>How are you feeling?</h2>
+   <div class="chips" id="mood"></div>
+  </div>
+  <div>
+   <h2 class="step"><b>4</b>Season</h2>
+   <div class="seg" id="season" role="group" aria-label="Season"></div>
+  </div>
+  <label class="toggle"><input type="checkbox" id="tiktok" checked><span>Include viral TikTok recipes<small>Mixes trending dishes in with the classics</small></span></label>
+  <details class="more">
+   <summary>More options</summary>
+   <div class="g">
+    <label>Spice limit<span class="range"><input type="range" id="spice" min="1" max="10" step="1" value="10"><output id="spiceOut">Any heat</output></span></label>
+    <label>Time to cook<select id="time"><option value="">Any</option><option value="20">Under 20 min</option><option value="40">Under 40 min</option><option value="60">Up to an hour</option></select></label>
+    <label>Diet<select id="diet"><option value="">No restrictions</option><option>Vegetarian</option><option>Vegan</option><option>Pescatarian</option><option>Gluten-free</option><option>Dairy-free</option></select></label>
+    <label>Recipe type<select id="src"><option value="">All recipes</option><option value="c">Classics on recipe sites</option><option value="t">Viral on TikTok</option><option value="o">Created by Claude, with method</option></select></label>
+   </div>
+  </details>
+  <div class="go">
+   <button class="btn" id="go" type="submit">Find recipes</button>
+   <button class="btn" id="surp" type="button">Surprise me</button>
+  </div>
+  <p id="hint"></p>
+ </form>
+
+<style>
+.find{display:flex;gap:8px;margin-bottom:18px}
+.find input{background:var(--card)}
+.res .head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.res h2{font-size:clamp(28px,4vw,40px)}
+.note{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:9px;position:relative}
+.card h3{font-size:23px;padding-right:46px}
+.badge{align-self:flex-start;font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px}
+.b-t{background:var(--tt);color:var(--bg)}
+.b-o{background:var(--grn);color:var(--bg)}
+.b-c{background:var(--soft);color:var(--mut)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;font-weight:700;color:var(--mut);align-items:center}
+.meta>span{background:var(--soft);border-radius:999px;padding:3px 10px}
+.meta .ok{background:var(--yel);color:#1d1514}
+.sp{display:inline-flex;align-items:center;gap:6px}
+.spb{display:inline-block;width:54px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.spb i{display:block;height:100%;border-radius:99px}
+.why{margin:0;font-size:15px}
+.have{display:flex;flex-wrap:wrap;gap:5px;font-size:13px}
+.have span{background:var(--yel);color:#1d1514;border-radius:999px;padding:2px 9px;font-weight:700}
+.heart{position:absolute;top:12px;right:12px;border:0;background:var(--soft);width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.heart svg{width:22px;height:22px;fill:none;stroke:var(--red);stroke-width:2}
+.heart[aria-pressed=true] svg{fill:var(--red)}
+.open{margin-top:auto;background:var(--ink);color:var(--bg)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:20px;padding:28px;text-align:center;color:var(--mut);grid-column:1/-1}
+.ai{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:20px;background:var(--soft);border-radius:18px;padding:14px 16px}
+.ai p{margin:0;font-size:14px;color:var(--mut);flex:1 1 220px}
+#aiBtn{background:var(--card);border:1px solid var(--line)}
+#aiBtn:disabled{opacity:.6;cursor:wait}
+</style>
+ <section class="res">
+  <div class="find"><input id="q" type="search" placeholder="Search dishes or ingredients, e.g. laksa, prawns, gochujang" aria-label="Search recipes"></div>
+  <div class="head"><h2 id="rtitle">Ideas for tonight</h2><span class="note" id="note"></span></div>
+  <div class="grid" id="cards" aria-live="polite"></div>
+  <div class="ai" id="aiBox" hidden><p>Want ideas beyond the built-in collection? This part uses Claude and needs a connection.</p><button class="btn" id="aiBtn" type="button">More ideas from Claude</button></div>
+ </section>
+</main>
+
+<main class="app" id="vSaved" hidden style="grid-template-columns:minmax(0,1fr)">
+ <section class="res">
+  <div class="head"><h2>Your saved recipes</h2><span class="note">Tap the heart on any dish to keep it here.</span></div>
+  <div class="grid" id="saved"></div>
+ </section>
+</main>
+
+<style>
+footer{max-width:1240px;margin:0 auto;padding:0 18px 40px;color:var(--mut);font-size:14px}
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(640px,100%);max-height:92vh;border-radius:24px;margin:auto}
+dialog::backdrop{background:rgba(20,10,10,.55)}
+@media(max-width:600px){dialog{margin:auto 0 0;max-width:100%;border-radius:24px 24px 0 0;max-height:94vh}}
+.sh{padding:22px;display:grid;gap:14px}
+.shtop{display:flex;gap:10px;align-items:flex-start}
+.shtop h2{font-size:32px;flex:1}
+.x{border:0;background:var(--soft);width:44px;height:44px;border-radius:50%;font-size:22px;flex:none}
+.links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.links a{text-align:center;text-decoration:none;font-weight:800;border-radius:12px;padding:11px 6px;min-height:44px;font-size:15px}
+.bbc{background:var(--red);color:#fff}.wai{background:#4f6d30;color:#fff}.tt{background:var(--tt);color:var(--bg)}
+.srcnote{margin:0;font-size:14px;color:var(--mut)}
+.heat{background:var(--soft);border-radius:16px;padding:14px;display:grid;gap:10px}
+.heat .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.heat b{font-size:18px}
+.gauge{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.gauge i{height:12px;border-radius:3px;background:var(--line)}
+.heat .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+#simBtn{background:var(--card);border:1px solid var(--line);justify-self:start}
+.sh h3{font-size:22px}
+.sub{color:var(--mut);font-size:14px;margin:-8px 0 0}
+.ings{display:grid;gap:6px;list-style:none;margin:0;padding:0}
+.ings label{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;background:var(--soft);cursor:pointer;min-height:46px}
+.ings input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.ings .st{margin-left:auto;font-size:13px;font-weight:700;color:var(--mut);text-align:right}
+.ings input:checked~span:first-of-type{text-decoration:line-through;opacity:.7}
+.ings input:checked~.st{color:var(--red)}
+.method{margin:0;padding-left:22px;display:grid;gap:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .btn{flex:1 1 180px}
+#swapBtn{background:var(--red);color:#fff}
+#altBtn{background:var(--soft)}
+.acts .btn:disabled{opacity:.5;cursor:not-allowed}
+.swaps{display:grid;gap:10px}
+.sw{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sw b{display:block;margin-bottom:4px}
+.sw ul{margin:0;padding-left:20px}
+.verdict{background:var(--yel);color:#1d1514;border-radius:14px;padding:12px 14px;font-weight:600;margin:0}
+.alts{display:grid;gap:8px}
+.alt{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:none;text-align:left;width:100%}
+.alt span{color:var(--mut);font-size:14px;display:block}
+.alt i{font-style:normal;font-weight:800;color:var(--red);flex:none}
+</style>
+<footer id="foot"></footer>
+<dialog id="dlg" aria-labelledby="dName">
+ <div class="sh">
+  <div class="shtop"><h2 id="dName"></h2><button class="x" id="dClose" aria-label="Close">×</button></div>
+  <div class="meta" id="dMeta"></div>
+  <p class="why" id="dWhy"></p>
+  <p class="srcnote" id="dSrc"></p>
+  <div class="links" id="dLinks"></div>
+  <div class="heat">
+   <div class="top"><b id="dHeat"></b><span class="note" id="dHeatTxt"></span></div>
+   <div class="gauge" id="dGauge" aria-hidden="true"></div>
+   <div class="ends"><span>1 · no heat</span><span>10 · extreme</span></div>
+   <button class="btn" id="simBtn" type="button">Show 3 dishes with similar spice</button>
+   <div id="simOut" aria-live="polite"></div>
+  </div>
+  <h3>Ingredients</h3>
+  <p class="sub">Tick anything you don't have.</p>
+  <ul class="ings" id="dIngs"></ul>
+  <div id="dMethod"></div>
+  <div class="acts">
+   <button class="btn" id="swapBtn" disabled>Find swaps</button>
+   <button class="btn" id="altBtn">Suggest a different meal</button>
+  </div>
+  <div id="dOut" aria-live="polite"></div>
+ </div>
+</dialog>
+
+<script type="text/plain" id="recipes">
+Baked feta pasta;35;E;t;comfort pasta;feta|cherry tomatoes|pasta|garlic|basil;The viral one-tray pasta: roast a block of feta with tomatoes, then stir it all through.;psaw;1
+Salmon rice bowl;15;E;t;healthy protein fakeaway;salmon|rice|soy sauce|mayonnaise|sriracha|nori|avocado;TikTok's leftover-rice favourite, mashed with soy and mayo and scooped up with seaweed.;psaw;3
+Smashed cucumber salad;10;E;t;fresh healthy spicy;cucumber|soy sauce|rice vinegar|garlic|chilli oil|sesame seeds;The viral crunchy, garlicky salad that takes ten minutes.;ps;4
+Smash burger tacos;25;E;t;fakeaway comfort protein;beef mince|tortillas|cheddar|gherkins|lettuce|burger sauce;A burger pressed straight onto a tortilla. One of TikTok's biggest hits.;psaw;1
+Cottage cheese flatbread;30;E;t;healthy protein;cottage cheese|eggs;Two-ingredient, high-protein flatbread from TikTok. Top it with anything.;psaw;1
+Spicy vodka pasta;25;E;t;pasta comfort spicy;pasta|double cream|tomato purée|chilli flakes|parmesan|shallot|vodka;Creamy, spicy tomato pasta that took over TikTok.;psaw;4
+Birria tacos;240;M;t;fakeaway spicy fancy adventure;stewing beef|dried chillies|tortillas|cheddar|onion|coriander|stock;Slow-cooked spiced beef tacos, dipped in their own rich broth.;aw;5
+Crispy rice paper dumplings;30;M;t;fakeaway;rice paper|pork mince|cabbage|soy sauce|ginger|spring onions;Rice-paper wrappers fried until crisp. Dumplings without making dough.;psaw;2
+Air fryer pasta chips;20;E;t;fakeaway;pasta|parmesan|olive oil|paprika;Crunchy air-fried pasta that went viral as a snack. Great with dips.;psaw;1
+Marry me chicken;35;E;t;comfort fancy protein;chicken|sun-dried tomatoes|double cream|parmesan|garlic|spinach;Creamy sun-dried tomato chicken that became a TikTok legend.;psaw;2
+Buffalo cauliflower bites;35;E;t;fakeaway spicy;cauliflower|flour|hot sauce|butter|garlic;Crispy, spicy and veggie. Wings without the chicken.;aw;6
+Baked oats;30;E;t;sweet healthy;oats|bananas|milk|eggs|baking powder|chocolate chips;TikTok's cake-for-breakfast that is secretly mostly oats.;psaw;1
+Chocolate mug cake;5;E;t;sweet;flour|cocoa powder|sugar|milk|eggs|chocolate chips;A five-minute microwave pudding for one.;psaw;1
+No-bake Biscoff cheesecake;30;E;t;sweet fancy;biscoff biscuits|cream cheese|double cream|butter|icing sugar|biscoff spread;Creamy, no oven needed and all over TikTok.;psaw;1
+Butter chicken;45;E;c;curry comfort fakeaway;chicken|butter|tinned tomatoes|double cream|garam masala|ginger|garlic|rice;Mild, rich and creamy. Better than the takeaway.;aw;3
+Chicken tikka masala;50;E;c;curry fakeaway;chicken|yoghurt|tikka paste|tinned tomatoes|onion|double cream|rice;The British curry-house classic made at home.;psaw;4
+Chickpea & spinach curry;30;E;c;curry healthy comfort;chickpeas|spinach|coconut milk|tinned tomatoes|curry paste|onion|rice;Cheap, filling and ready in half an hour.;psaw;4
+Thai green curry;30;E;c;curry spicy;chicken|green curry paste|coconut milk|green beans|rice|lime;Fragrant and fresh, and quicker than a delivery.;psaw;6
+Tarka dal;40;E;c;curry healthy comfort;red lentils|onion|tinned tomatoes|turmeric|cumin|ginger|rice;Soothing spiced lentils. Cosy food on a budget.;aw;3
+Katsu curry;45;M;c;fakeaway curry comfort;chicken|panko breadcrumbs|eggs|flour|curry powder|carrots|onion|rice;Crispy chicken with a mild, sweet curry sauce.;psaw;2
+Spaghetti bolognese;60;E;c;pasta comfort;beef mince|spaghetti|tinned tomatoes|onion|carrots|celery|parmesan;The family classic everyone loves.;aw;1
+Spaghetti carbonara;20;M;c;pasta comfort;spaghetti|bacon|eggs|parmesan;Silky, rich and ready in 20 minutes.;psaw;2
+Creamy mushroom pasta;20;E;c;pasta comfort;pasta|mushrooms|double cream|garlic|parmesan|parsley;Comforting and quick, with very little chopping.;aw;1
+Pesto pasta with peas;15;E;c;pasta fresh;pasta|pesto|peas|parmesan;Fifteen minutes and one pan.;ps;1
+Lasagne;90;M;c;pasta comfort fancy;beef mince|lasagne sheets|tinned tomatoes|milk|butter|flour|cheddar;Worth the effort for a cosy weekend.;aw;1
+Mac and cheese;40;E;c;comfort pasta;macaroni|cheddar|milk|butter|flour|mustard;Ultimate comfort in a dish.;aw;1
+Prawn linguine;20;E;c;pasta fancy fresh;linguine|prawns|garlic|chilli|lemon|parsley|cherry tomatoes;Feels like a restaurant dish, done in 20 minutes.;ps;3
+Tuna pasta bake;35;E;c;comfort pasta;pasta|tuna|sweetcorn|tinned tomatoes|cheddar;Store-cupboard comfort that feeds a crowd.;psaw;1
+Spicy sausage pasta;30;E;c;pasta spicy comfort;sausages|pasta|tinned tomatoes|chilli flakes|fennel seeds|parmesan;Warming, hearty and easy.;aw;4
+Gnocchi traybake;30;E;c;comfort;gnocchi|cherry tomatoes|peppers|red onion|mozzarella|pesto;Crispy gnocchi and roasted veg with zero fuss.;sa;1
+Mushroom risotto;40;M;c;comfort fancy;risotto rice|mushrooms|onion|stock|white wine|parmesan|butter;Creamy, and calming to stir.;aw;1
+Tomato soup;30;E;c;soup comfort healthy;tinned tomatoes|onion|carrots|stock|double cream|basil;Classic and cosy. Perfect with a cheese toastie.;psaw;1
+Leek & potato soup;40;E;c;soup comfort healthy;leeks|potatoes|onion|stock|butter|double cream;Cheap, cosy and makes plenty for tomorrow.;aw;1
+Chicken noodle soup;40;E;c;soup healthy comfort;chicken|noodles|carrots|celery|stock|ginger|spring onions;Gentle and warming when you need looking after.;aw;2
+Butternut squash soup;45;E;c;soup healthy comfort;butternut squash|onion|stock|chilli|coconut milk;Silky, sweet and very cosy.;aw;3
+Minestrone;45;E;c;soup healthy;tinned tomatoes|carrots|celery|onion|small pasta|cannellini beans|stock;A hearty veg soup that is a meal in itself.;psaw;1
+Miso ramen with soft egg;30;E;c;soup fakeaway comfort;ramen noodles|eggs|stock|soy sauce|miso paste|spring onions|pak choi;Cosy, slurpy and quick.;aw;2
+Chilli con carne;60;E;c;spicy comfort protein;beef mince|kidney beans|tinned tomatoes|onion|chilli powder|cumin|rice;Big batch, freezes well and tastes better the next day.;aw;5
+Veggie chilli;45;E;c;spicy healthy comfort;kidney beans|black beans|sweet potatoes|tinned tomatoes|onion|chilli powder|rice;Hearty, smoky and meat-free.;aw;5
+Chicken fajitas;25;E;c;fakeaway spicy protein;chicken|peppers|onion|tortillas|fajita seasoning|soured cream|lime;Sizzling, quick and fun to build at the table.;psaw;4
+Beef stir-fry;15;E;c;fakeaway protein;steak|noodles|peppers|broccoli|soy sauce|ginger|garlic;Faster than ordering in.;psaw;2
+Egg fried rice;15;E;c;fakeaway;rice|eggs|peas|soy sauce|spring onions|sesame oil;Turns leftover rice into dinner in minutes.;psaw;1
+Sweet & sour chicken;35;M;c;fakeaway;chicken|peppers|pineapple|ketchup|rice vinegar|soy sauce|cornflour|rice;Sticky, tangy takeaway favourite.;psaw;1
+Pad thai;25;M;c;fakeaway spicy;rice noodles|prawns|eggs|beansprouts|peanuts|lime|fish sauce;Sweet, sour and nutty.;psaw;3
+Homemade pizza;40;M;c;fakeaway comfort;pizza dough|passata|mozzarella|basil|pepperoni;Make it exactly how you like it.;psaw;1
+Fish finger tacos;20;E;c;fakeaway;fish fingers|tortillas|lettuce|mayonnaise|lime|avocado;Freezer to table in 20 minutes.;ps;1
+Black bean burgers;30;E;c;fakeaway healthy;black beans|breadcrumbs|onion|cumin|burger buns|avocado;Hearty veggie burgers with a smoky kick.;ps;2
+Teriyaki tofu noodles;25;E;c;healthy;tofu|noodles|soy sauce|maple syrup|ginger|broccoli|spring onions;Sticky, savoury and plant-based.;psaw;1
+Jambalaya;45;E;c;spicy comfort;chicken|chorizo|rice|peppers|onion|tinned tomatoes|cajun seasoning|prawns;One pot and full of flavour.;psaw;5
+Chicken & chorizo traybake;50;E;c;comfort protein;chicken|chorizo|new potatoes|peppers|red onion|smoked paprika;One tray, big flavour, little washing up.;sa;3
+Sausage & mash with onion gravy;40;E;c;comfort;sausages|potatoes|butter|milk|onion|gravy;Classic British comfort.;aw;1
+Shepherd's pie;75;E;c;comfort;lamb mince|potatoes|carrots|onion|peas|stock|butter;A proper cosy winter dinner.;aw;1
+Roast chicken dinner;90;M;c;comfort fancy protein;whole chicken|potatoes|carrots|lemon|thyme|gravy;A Sunday-best centrepiece.;psaw;1
+Beef stew & dumplings;180;M;c;comfort;stewing beef|carrots|onion|potatoes|stock|flour|suet;Slow-cooked and deeply cosy.;w;1
+Steak & chips with peppercorn sauce;40;M;c;fancy protein;steak|potatoes|double cream|peppercorns|brandy|green beans;A pub classic for a treat night.;psaw;2
+Honey garlic salmon;20;E;c;healthy protein fancy;salmon|honey|soy sauce|garlic|broccoli|rice;Sticky, glossy and on the table in 20 minutes.;psaw;1
+Fish pie;70;M;c;comfort fancy;white fish|smoked haddock|prawns|potatoes|milk|butter|flour|peas;Creamy, comforting and a bit special.;aw;1
+Lemon chicken salad;20;E;c;healthy fresh protein;chicken|salad leaves|cucumber|cherry tomatoes|lemon|feta;Light and fresh but still filling.;ps;1
+Halloumi Greek salad;15;E;c;fresh healthy;halloumi|cucumber|tomatoes|red onion|olives|lemon;Salty, crunchy and summery.;s;1
+Halloumi wraps;15;E;c;fresh;halloumi|tortillas|hummus|peppers|salad leaves;Squeaky, salty and quick.;ps;2
+Chicken Caesar wrap;15;E;c;fresh protein;chicken|tortillas|lettuce|parmesan|caesar dressing|croutons;A lunchbox favourite that works for dinner.;ps;1
+Shakshuka;30;E;c;healthy spicy;eggs|tinned tomatoes|peppers|onion|cumin|paprika|bread;Eggs poached in spiced tomato sauce. Brunch or dinner.;psaw;4
+Veggie omelette;10;E;c;healthy protein;eggs|cheddar|peppers|spinach|mushrooms;Ten minutes, for when you can't be bothered.;psaw;1
+Jacket potato with beans & cheese;70;E;c;comfort;potatoes|baked beans|cheddar|butter;Minimal effort, maximum comfort.;aw;1
+Spinach & feta filo pie;60;M;c;fancy;filo pastry|spinach|feta|eggs|butter|dill;Crisp golden layers and a salty filling.;ps;1
+Banana bread;70;E;c;sweet comfort;bananas|flour|sugar|butter|eggs|baking powder;The best use for brown bananas.;psaw;1
+Apple crumble;50;E;c;sweet comfort;apples|flour|butter|sugar|oats|cinnamon;A proper pud. Best with custard.;aw;1
+Sticky toffee pudding;60;M;c;sweet comfort fancy;dates|flour|butter|sugar|eggs|double cream;The ultimate treat for a celebration.;aw;1
+Lamb rogan josh;90;M;c;curry comfort;lamb shoulder|yoghurt|onion|tinned tomatoes|kashmiri chilli powder|garam masala|ginger|garlic|rice;Deep red, aromatic lamb curry that's rich rather than fiery.;aw;5
+Chicken jalfrezi;40;E;c;curry spicy fakeaway;chicken|peppers|onion|green chillies|tinned tomatoes|garam masala|cumin|rice;A punchy stir-fried curry with plenty of peppers and green chilli.;psaw;6
+Lamb vindaloo;120;M;c;curry spicy adventure;lamb shoulder|dried chillies|vinegar|garlic|ginger|onion|potatoes|rice;Goan-style and properly hot, with a sharp vinegar tang.;aw;9
+Chicken madras;45;E;c;curry spicy;chicken|onion|tinned tomatoes|chilli powder|curry powder|ginger|garlic|rice;Curry-house hot with a deep, tomatoey sauce.;psaw;7
+Chicken phaal;60;M;c;curry spicy adventure;chicken|scotch bonnet chillies|chilli powder|onion|tinned tomatoes|ginger|garlic|rice;The hottest curry on the menu. Only if you love serious heat.;aw;10
+Saag paneer;35;E;c;curry healthy;paneer|spinach|onion|garlic|ginger|garam masala|green chillies|double cream;Golden paneer cubes in a silky spiced spinach sauce.;psaw;3
+Chana masala;35;E;c;curry healthy comfort;chickpeas|onion|tinned tomatoes|garam masala|cumin|ginger|garlic|green chillies|rice;A tangy, warming chickpea curry and a cheap weeknight win.;psaw;4
+Aloo gobi;35;E;c;curry healthy;potatoes|cauliflower|onion|turmeric|cumin|ginger|tinned tomatoes|coriander;Dry-spiced potato and cauliflower. Great as a main or a side.;aw;3
+Goan fish curry;35;M;c;curry fancy adventure;white fish|coconut milk|tamarind|onion|tinned tomatoes|chilli powder|turmeric|rice;Tangy coconut fish curry with a gentle heat.;ps;5
+Keema matar;35;E;c;curry comfort;lamb mince|peas|onion|tinned tomatoes|garam masala|ginger|garlic|rice;Spiced mince with peas. Indian comfort food in half an hour.;psaw;4
+Chicken biryani;90;M;c;curry fancy comfort;chicken|basmati rice|yoghurt|onion|biryani spice mix|saffron|ginger|garlic;Layered spiced rice and chicken. A showstopper for sharing.;psaw;4
+Chicken korma;40;E;c;curry comfort;chicken|onion|ground almonds|double cream|garam masala|ginger|garlic|rice;Mild, creamy and nutty. Good for anyone who doesn't like heat.;psaw;2
+Prawn malai curry;30;M;c;curry fancy;prawns|coconut milk|onion|turmeric|garam masala|green chillies|ginger|rice;Bengali-style prawns in a delicate coconut sauce.;ps;3
+Masala dosa;60;C;c;curry adventure;dosa batter|potatoes|onion|mustard seeds|curry leaves|turmeric|green chillies|coconut chutney;Crisp South Indian pancakes filled with spiced potato.;psaw;4
+Pav bhaji;45;M;c;fakeaway adventure;potatoes|cauliflower|peas|peppers|tinned tomatoes|pav bhaji masala|butter|bread rolls;Mumbai street food: buttery mashed veg curry with soft rolls.;psaw;5
+Tandoori chicken;40;E;c;protein spicy;chicken|yoghurt|tandoori paste|lemon|red onion|naan;Smoky, charred and tangy. Even better on the barbecue.;s;5
+Onion bhajis;30;E;c;fakeaway;onion|gram flour|cumin|turmeric|green chillies|coriander;Crisp, spiced onion fritters. Make a curry night of it.;psaw;3
+Bombay potatoes;30;E;c;fakeaway healthy;potatoes|mustard seeds|turmeric|cumin|tinned tomatoes|green chillies|coriander;Spiced crispy potatoes that work as a side or a light main.;psaw;4
+Thai red curry with duck;45;M;c;curry fancy spicy;duck breast|red curry paste|coconut milk|pineapple|cherry tomatoes|thai basil|rice;Rich duck and sweet pineapple in a fragrant red curry.;aw;6
+Massaman beef curry;150;M;c;curry comfort adventure;stewing beef|massaman curry paste|coconut milk|potatoes|peanuts|tamarind|rice;Slow-cooked, warmly spiced and peanutty. Mild for a Thai curry.;aw;4
+Tom yum soup;30;M;c;soup spicy adventure;prawns|lemongrass|lime leaves|galangal|mushrooms|fish sauce|lime|chillies;Hot, sour and fragrant Thai soup that clears the head.;psaw;7
+Tom kha gai;30;M;c;soup adventure;chicken|coconut milk|lemongrass|galangal|lime leaves|mushrooms|fish sauce|lime;Creamy coconut chicken soup, sour and gently spiced.;aw;4
+Larb gai;20;E;c;fresh spicy healthy adventure;chicken mince|lime|fish sauce|chillies|red onion|mint|coriander|toasted rice powder;Zingy Thai minced chicken salad with herbs and heat.;s;7
+Pad kra pao;20;E;c;fakeaway spicy adventure;chicken mince|thai basil|chillies|garlic|oyster sauce|soy sauce|eggs|rice;Thai holy basil stir-fry with a crispy fried egg on top.;psaw;7
+Beef rendang;180;M;c;curry adventure comfort;stewing beef|coconut milk|lemongrass|galangal|chillies|desiccated coconut|shallots|rice;Indonesian dry curry, cooked down until dark and intense.;aw;6
+Nasi goreng;25;E;c;fakeaway spicy;rice|prawns|chicken|kecap manis|shrimp paste|chillies|shallots|eggs;Indonesian fried rice with sweet soy and a fried egg.;psaw;5
+Laksa;40;M;c;soup spicy adventure;prawns|laksa paste|coconut milk|rice noodles|beansprouts|tofu puffs|lime|coriander;Malaysian coconut noodle soup, rich and spicy.;aw;6
+Chicken satay;35;E;c;fakeaway protein;chicken|peanut butter|coconut milk|soy sauce|lime|curry powder|cucumber|rice;Grilled chicken skewers with a peanut dipping sauce.;s;3
+Vietnamese pho;180;M;c;soup healthy adventure;beef brisket|rice noodles|star anise|cinnamon|ginger|fish sauce|beansprouts|thai basil;Fragrant slow-simmered beef noodle soup.;aw;2
+Banh mi;30;E;c;fresh fakeaway;baguette|pork|pickled carrot|cucumber|coriander|chillies|mayonnaise|pâté;Vietnamese baguette packed with pork, pickles and herbs.;ps;4
+Vietnamese summer rolls;30;E;c;fresh healthy;rice paper|prawns|rice noodles|lettuce|mint|carrot|peanut sauce;Fresh, crunchy rolls you dip in peanut sauce.;s;2
+Bun cha;45;M;c;fresh adventure;pork mince|pork belly|rice noodles|fish sauce|lettuce|mint|chillies|lime;Hanoi's grilled pork with noodles and a sweet-sour dipping broth.;s;4
+Gado gado;30;E;c;healthy fresh;new potatoes|green beans|beansprouts|eggs|tofu|cucumber|peanut sauce;Indonesian salad of veg, eggs and tofu with peanut sauce.;s;3
+Chicken adobo;60;E;c;comfort adventure;chicken thighs|soy sauce|vinegar|garlic|bay leaves|peppercorns|rice;The Filipino favourite: chicken braised in soy, vinegar and garlic.;psaw;2
+Singapore noodles;20;E;c;fakeaway spicy;rice noodles|prawns|char siu pork|peppers|curry powder|eggs|spring onions;Curry-spiced vermicelli, a takeaway classic.;psaw;4
+Char kway teow;20;M;c;fakeaway adventure;flat rice noodles|prawns|chinese sausage|beansprouts|eggs|dark soy sauce|chillies;Smoky Malaysian stir-fried flat noodles.;psaw;4
+Khao soi;45;M;c;soup curry adventure;chicken thighs|egg noodles|red curry paste|coconut milk|shallots|lime|pickled mustard greens;Northern Thai curry noodle soup with crispy noodles on top.;aw;5
+Kung pao chicken;25;E;c;fakeaway spicy;chicken|peanuts|dried chillies|sichuan peppercorns|soy sauce|rice vinegar|spring onions|rice;Sweet, sour and numbing-hot Sichuan stir-fry.;psaw;6
+Mapo tofu;25;M;c;spicy adventure;tofu|pork mince|doubanjiang|sichuan peppercorns|chilli oil|garlic|spring onions|rice;Silky tofu in a fiery, tingly Sichuan sauce.;aw;8
+Char siu pork;90;M;c;fakeaway protein;pork shoulder|hoisin sauce|honey|soy sauce|chinese five spice|rice;Sticky, glossy Cantonese roast pork.;psaw;1
+Crispy chilli beef;30;M;c;fakeaway spicy;steak|cornflour|peppers|carrot|sweet chilli sauce|soy sauce|chillies|rice;The takeaway favourite: crunchy beef in a sticky chilli glaze.;psaw;5
+Salt & pepper chicken;25;E;c;fakeaway;chicken|cornflour|chinese five spice|peppers|onion|chillies|spring onions;Chinese chippy-style crispy chicken with peppers.;psaw;4
+Dan dan noodles;25;M;c;spicy adventure;wheat noodles|pork mince|sesame paste|chilli oil|sichuan peppercorns|soy sauce|pak choi;Sichuan noodles in a nutty, numbing chilli sauce.;aw;7
+Pork & chive dumplings;60;M;c;fakeaway adventure;dumpling wrappers|pork mince|chinese chives|ginger|soy sauce|sesame oil;Homemade jiaozi: fiddly, fun and worth it.;psaw;1
+Beef & broccoli;20;E;c;fakeaway protein;steak|broccoli|oyster sauce|soy sauce|garlic|ginger|cornflour|rice;A quick, savoury stir-fry that beats the takeaway.;psaw;1
+Crispy duck pancakes;150;M;c;fakeaway fancy;duck legs|chinese five spice|chinese pancakes|hoisin sauce|cucumber|spring onions;Slow-roasted shredded duck rolled up with hoisin.;aw;1
+Chicken chow mein;20;E;c;fakeaway;egg noodles|chicken|beansprouts|peppers|soy sauce|oyster sauce|spring onions;Classic stir-fried noodles in 20 minutes.;psaw;1
+Hot & sour soup;25;E;c;soup spicy;tofu|mushrooms|bamboo shoots|eggs|rice vinegar|white pepper|soy sauce|chilli oil;Peppery, tangy and warming.;aw;5
+Cumin lamb stir-fry;20;E;c;spicy adventure;lamb leg|cumin seeds|chillies|onion|garlic|soy sauce|coriander|rice;Xi'an-style lamb, fragrant with cumin and chilli.;aw;6
+Biang biang noodles;60;C;c;spicy adventure;flour|chilli flakes|sichuan peppercorns|garlic|black vinegar|soy sauce|spring onions;Hand-pulled wide noodles with sizzling chilli oil.;psaw;7
+Spring onion pancakes;45;M;c;fakeaway;flour|spring onions|sesame oil|soy sauce|rice vinegar;Flaky, chewy Chinese flatbreads with a dipping sauce.;ps;1
+Sichuan boiled fish;40;C;c;spicy adventure;white fish|dried chillies|sichuan peppercorns|doubanjiang|beansprouts|garlic|ginger;Shui zhu yu: tender fish in a seriously fiery chilli broth.;aw;9
+Ginger & spring onion steamed fish;25;E;c;healthy fresh;sea bass|ginger|spring onions|soy sauce|sesame oil|rice;Delicate Cantonese steamed fish with sizzling oil.;ps;1
+Chicken teriyaki;25;E;c;fakeaway protein;chicken thighs|soy sauce|mirin|sugar|ginger|sesame seeds|rice;Sticky, glossy chicken on rice.;psaw;1
+Yakitori;40;M;c;fakeaway protein;chicken thighs|spring onions|soy sauce|mirin|sake|sugar;Japanese grilled chicken skewers with a sweet glaze.;s;1
+Okonomiyaki;30;M;c;fakeaway adventure;cabbage|flour|eggs|bacon|okonomiyaki sauce|mayonnaise|bonito flakes;Savoury Japanese cabbage pancake with all the toppings.;psaw;1
+Gyoza;45;M;c;fakeaway;gyoza wrappers|pork mince|cabbage|ginger|garlic|soy sauce|rice vinegar;Pan-fried dumplings with crispy bottoms.;psaw;1
+Nasu dengaku;35;E;c;healthy adventure;aubergines|miso paste|mirin|sugar|sesame seeds|spring onions|rice;Miso-glazed aubergine that's sticky and savoury.;sa;1
+Chicken karaage;30;E;c;fakeaway protein;chicken thighs|soy sauce|ginger|garlic|potato starch|mayonnaise|lemon;Japanese fried chicken, extra juicy and crisp.;psaw;1
+Beef gyudon;20;E;c;comfort quick;beef brisket|onion|soy sauce|mirin|dashi|rice|pickled ginger;Thin-sliced beef and onions simmered sweet and savoury on rice.;psaw;1
+Oyakodon;20;E;c;comfort;chicken thighs|eggs|onion|dashi|soy sauce|mirin|rice;Chicken and silky egg simmered together over rice.;aw;1
+Poke bowl;20;E;t;fresh healthy protein;sushi-grade tuna|sushi rice|soy sauce|avocado|edamame|cucumber|sesame seeds|spring onions;Hawaiian raw fish bowl, piled with fresh toppings.;s;2
+Prawn tempura;30;M;c;fakeaway fancy;prawns|flour|cornflour|sparkling water|soy sauce|mirin;Ultra-light, crisp batter with a dipping sauce.;ps;1
+Yaki udon;20;E;c;fakeaway quick;udon noodles|pork|cabbage|carrot|soy sauce|mirin|spring onions;Thick chewy noodles stir-fried with pork and veg.;psaw;1
+Bibimbap;40;M;c;healthy adventure;rice|beef mince|spinach|carrot|beansprouts|eggs|gochujang|sesame oil;Korean rice bowl with veg, beef, egg and chilli paste.;psaw;4
+Korean fried chicken;45;M;t;fakeaway spicy;chicken wings|potato starch|gochujang|honey|soy sauce|garlic|sesame seeds;Double-fried and glazed in sticky gochujang sauce.;psaw;5
+Kimchi fried rice;15;E;t;quick fakeaway spicy;rice|kimchi|bacon|gochujang|eggs|spring onions|sesame oil;Tangy, spicy fried rice topped with a runny egg.;psaw;5
+Bulgogi beef;30;E;c;fakeaway protein;steak|pear|soy sauce|garlic|sesame oil|sugar|spring onions|rice;Sweet-savoury marinated Korean beef.;psaw;1
+Tteokbokki;25;E;t;spicy adventure fakeaway;rice cakes|gochujang|gochugaru|fish cakes|spring onions|eggs|sugar;Chewy Korean rice cakes in a sweet, fiery sauce.;aw;7
+Kimchi jjigae;30;E;c;soup spicy adventure;kimchi|pork belly|tofu|gochugaru|onion|spring onions|rice;Bubbling Korean kimchi stew for cold nights.;aw;6
+Japchae;35;M;c;healthy adventure;glass noodles|beef|spinach|carrot|mushrooms|soy sauce|sesame oil|sugar;Glossy sweet-potato noodles with veg and beef.;psaw;1
+Korean corn dogs;40;M;t;fakeaway;sausages|mozzarella|flour|eggs|panko breadcrumbs|sugar|ketchup;The viral cheese-pull street snack.;psaw;1
+Dakgalbi;35;E;c;spicy adventure;chicken thighs|gochujang|cabbage|sweet potatoes|rice cakes|onion|perilla leaves;Spicy stir-fried chicken from Korea, often finished with cheese.;aw;6
+Lamb tagine with apricots;120;M;c;comfort adventure;lamb shoulder|dried apricots|onion|ras el hanout|cinnamon|tinned tomatoes|chickpeas|couscous;Sweet-spiced Moroccan lamb, slow-cooked until tender.;aw;3
+Chicken shawarma;40;E;c;fakeaway protein;chicken thighs|yoghurt|cumin|paprika|turmeric|garlic|flatbreads|pickled red onion;Spiced roast chicken wrapped with garlic sauce and pickles.;psaw;3
+Falafel wraps;40;M;c;healthy fakeaway;chickpeas|parsley|coriander|cumin|onion|flatbreads|tahini|tomatoes;Crisp herby falafel with tahini in warm flatbread.;ps;2
+Lamb kofta;30;E;c;protein fakeaway;lamb mince|cumin|coriander|onion|mint|yoghurt|flatbreads|cucumber;Spiced lamb skewers with minty yoghurt.;s;3
+Mujadara;50;E;c;healthy comfort adventure;green lentils|rice|onion|cumin|yoghurt|cucumber;Lentils and rice with deeply caramelised onions.;aw;1
+Fattoush;20;E;c;fresh healthy;pitta|cucumber|tomatoes|radishes|lettuce|sumac|lemon|mint;Crunchy Lebanese salad with toasted pitta.;s;1
+Tabbouleh;20;E;c;fresh healthy;bulgur wheat|parsley|mint|tomatoes|cucumber|lemon|spring onions;A zesty herb salad. More herbs than grain.;s;1
+Musakhan chicken;75;M;c;fancy adventure;chicken thighs|sumac|onion|flatbreads|pine nuts|allspice|olive oil;Palestinian roast chicken with sumac onions on flatbread.;aw;1
+Harissa chicken traybake;45;E;c;spicy comfort;chicken thighs|harissa|new potatoes|red onion|peppers|lemon|yoghurt;Smoky chilli harissa chicken, all in one tray.;sa;5
+Moroccan chickpea stew;40;E;c;healthy comfort;chickpeas|sweet potatoes|tinned tomatoes|ras el hanout|spinach|onion|couscous;Warming and gently spiced. Great for batch cooking.;aw;3
+Koshari;60;M;c;comfort adventure;rice|brown lentils|macaroni|chickpeas|tinned tomatoes|onion|vinegar|chilli flakes;Egypt's national dish: lentils, rice and pasta with spicy tomato.;aw;3
+Persian jewelled rice;50;M;c;fancy adventure;basmati rice|saffron|barberries|pistachios|almonds|orange zest|butter;Fragrant saffron rice studded with fruit and nuts.;aw;1
+Ghormeh sabzi;180;M;c;comfort adventure;lamb shoulder|kidney beans|parsley|coriander|fenugreek leaves|dried limes|onion|rice;Persian herb stew, tangy with dried limes.;aw;2
+Lahmacun;45;M;c;fakeaway adventure;flour|lamb mince|tomatoes|peppers|onion|parsley|chilli flakes|lemon;Turkish thin flatbread with spiced lamb. Roll it up with salad.;ps;4
+Turkish eggs;15;E;t;quick healthy;eggs|greek yoghurt|garlic|butter|aleppo chilli|dill|bread;Poached eggs on garlicky yoghurt with chilli butter.;psaw;3
+Sabich;30;E;c;fresh adventure;aubergines|eggs|pitta|hummus|tahini|tomatoes|cucumber|amba;Israeli pitta with fried aubergine, egg and mango pickle.;s;2
+Chicken enchiladas;45;E;c;fakeaway comfort;chicken|tortillas|enchilada sauce|cheddar|onion|peppers|soured cream;Rolled tortillas baked in a rich chilli sauce with cheese.;psaw;4
+Beef burrito;30;E;c;fakeaway protein;beef mince|tortillas|rice|black beans|salsa|cheddar|soured cream|cumin;A loaded burrito that's better than the chain.;psaw;3
+Tacos al pastor;60;M;c;fakeaway adventure;pork shoulder|pineapple|dried chillies|achiote paste|tortillas|onion|coriander|lime;Mexico City's chilli-marinated pork tacos with pineapple.;s;5
+Pork carnitas;180;M;c;fakeaway comfort;pork shoulder|orange|lime|cumin|oregano|tortillas|onion|coriander;Slow-cooked then crisped pork. Perfect for tacos.;psaw;2
+Chicken mole;120;C;c;fancy adventure;chicken thighs|dried chillies|dark chocolate|almonds|sesame seeds|tinned tomatoes|cinnamon|tortillas;Mexico's complex chocolate-chilli sauce. A real project.;aw;5
+Pozole rojo;150;M;c;soup adventure;pork shoulder|hominy|dried chillies|onion|garlic|oregano|radishes|lime;Mexican pork and hominy stew in a red chilli broth.;aw;5
+Mexican street corn;20;E;t;fresh fakeaway;corn on the cob|mayonnaise|feta|chilli powder|lime|coriander;Elote: charred corn slathered in creamy, spicy cheese.;s;3
+Cheese quesadillas;15;E;c;quick comfort;tortillas|cheddar|peppers|spring onions|salsa|soured cream;Crispy, melty and done in 15 minutes.;psaw;2
+Huevos rancheros;25;E;c;healthy spicy;eggs|tortillas|black beans|tinned tomatoes|chillies|avocado|feta;Fried eggs on tortillas with spicy tomato salsa.;psaw;4
+Baja fish tacos;30;E;c;fresh fakeaway;white fish|flour|tortillas|red cabbage|lime|chipotle mayonnaise|coriander;Crispy battered fish tacos with chipotle mayo.;s;3
+Sea bass ceviche;20;M;c;fresh fancy adventure;sea bass|lime|red onion|chillies|coriander|sweet potatoes|sweetcorn;Peruvian raw fish 'cooked' in lime juice. Bright and zingy.;s;4
+Lomo saltado;30;M;c;fakeaway adventure;steak|onion|tomatoes|aji amarillo paste|soy sauce|vinegar|chips|rice;Peruvian beef stir-fry served with chips and rice.;psaw;4
+Feijoada;180;M;c;comfort adventure;black beans|pork belly|chorizo|smoked sausage|onion|garlic|bay leaves|rice;Brazil's hearty black bean and pork stew.;aw;2
+Moqueca;45;M;c;fancy adventure;white fish|prawns|coconut milk|peppers|tomatoes|onion|lime|palm oil;Brazilian coconut fish stew, bright with peppers and lime.;s;3
+Arepas;40;M;c;fakeaway adventure;masa harina|black beans|avocado|cheddar|chicken|lime;Venezuelan corn cakes split and stuffed with fillings.;psaw;2
+Jerk chicken;60;E;c;spicy protein;chicken thighs|scotch bonnet chillies|allspice|thyme|spring onions|lime|soy sauce|rice;Fiery, smoky Jamaican chicken. Serve with rice and peas.;s;7
+Curry goat;180;M;c;curry adventure comfort;goat meat|jamaican curry powder|scotch bonnet chillies|potatoes|thyme|onion|rice;Slow-cooked Jamaican curry, rich and tender.;aw;6
+Rice and peas;40;E;c;comfort;rice|kidney beans|coconut milk|thyme|spring onions|allspice|scotch bonnet chillies;Caribbean coconut rice with beans.;psaw;2
+Chicken tinga tacos;40;E;c;fakeaway spicy;chicken|chipotle in adobo|tinned tomatoes|onion|tortillas|avocado|soured cream;Shredded chicken in smoky chipotle tomato sauce.;psaw;5
+Black bean soup;40;E;c;soup healthy;black beans|onion|peppers|cumin|stock|lime|soured cream;Smoky, filling and veggie.;aw;3
+Chimichurri steak;25;E;c;protein fancy fresh;steak|parsley|oregano|garlic|red wine vinegar|chilli flakes|olive oil;Argentinian-style steak with a punchy herb sauce.;s;2
+Beef empanadas;75;M;c;fakeaway adventure;flour|butter|beef mince|onion|olives|eggs|paprika|cumin;Golden Argentinian pastries with spiced beef.;aw;2
+Ropa vieja;180;M;c;comfort adventure;flank steak|peppers|onion|tinned tomatoes|olives|cumin|rice|black beans;Cuban shredded beef in a rich pepper and tomato sauce.;aw;2
+Jollof rice;60;M;c;comfort spicy adventure;rice|tinned tomatoes|red peppers|scotch bonnet chillies|onion|tomato purée|thyme|chicken;West Africa's smoky tomato rice, a party essential.;psaw;5
+Egusi soup;60;M;c;soup adventure;ground egusi seeds|spinach|beef|stockfish|palm oil|scotch bonnet chillies|onion;Nigerian melon-seed soup, served with pounded yam.;aw;5
+Doro wat;120;M;c;spicy adventure;chicken thighs|berbere spice|onion|butter|eggs|ginger|garlic|injera;Ethiopia's fiery chicken stew with boiled eggs.;aw;8
+Misir wat;45;E;c;curry healthy adventure;red lentils|berbere spice|onion|tomato purée|garlic|ginger|injera;Spicy Ethiopian red lentil stew.;aw;6
+Bobotie;75;M;c;comfort adventure;beef mince|onion|curry powder|bread|milk|eggs|chutney|raisins;South African spiced mince baked under a savoury custard.;aw;3
+Bunny chow;60;M;c;curry fakeaway adventure;lamb shoulder|potatoes|curry powder|onion|tinned tomatoes|chillies|white loaf;Durban curry served in a hollowed-out loaf.;aw;6
+Peri peri chicken;50;E;c;spicy protein;chicken thighs|peri peri sauce|lemon|garlic|smoked paprika|chips|corn on the cob;Better than Nando's at home.;s;6
+Harira;60;E;c;soup healthy adventure;lamb shoulder|chickpeas|red lentils|tinned tomatoes|celery|coriander|cinnamon|lemon;Moroccan spiced lentil and lamb soup.;aw;2
+Chicken yassa;75;M;c;comfort adventure;chicken thighs|onion|lemon|mustard|scotch bonnet chillies|garlic|rice;Senegalese chicken with tangy lemon-mustard onions.;psaw;4
+Peanut stew;45;E;c;comfort healthy adventure;sweet potatoes|peanut butter|tinned tomatoes|chickpeas|spinach|ginger|chillies|rice;West African groundnut stew, creamy and warming.;aw;4
+Coq au vin;120;M;c;fancy comfort;chicken thighs|red wine|bacon|mushrooms|shallots|garlic|thyme|stock;French chicken braised in red wine.;aw;1
+Beef bourguignon;180;M;c;fancy comfort;stewing beef|red wine|bacon|mushrooms|shallots|carrots|thyme|stock;Slow-cooked French beef stew. Worth every minute.;aw;1
+Ratatouille;60;E;c;healthy fresh;aubergines|courgettes|peppers|tomatoes|onion|garlic|thyme|basil;Provençal summer veg stew.;s;1
+French onion soup;75;M;c;soup comfort;onion|butter|beef stock|white wine|thyme|baguette|gruyère;Sweet slow-cooked onions under cheesy toast.;aw;1
+Moules marinières;20;E;c;fancy quick;mussels|white wine|shallots|garlic|parsley|double cream|baguette;Mussels steamed in wine and cream, ready in 20.;aw;1
+Chicken cacciatore;60;E;c;comfort;chicken thighs|tinned tomatoes|peppers|onion|olives|rosemary|red wine;Italian hunter's chicken in a rich tomato sauce.;aw;1
+Osso buco;150;C;c;fancy adventure;veal shin|white wine|carrots|celery|onion|tinned tomatoes|lemon zest|risotto rice;Milanese braised veal shin with gremolata.;aw;1
+Seafood paella;60;M;c;fancy adventure;paella rice|prawns|mussels|squid|chorizo|saffron|peppers|peas;Spain's famous saffron rice, made to share.;s;2
+Patatas bravas;40;E;c;fakeaway;potatoes|tinned tomatoes|smoked paprika|chilli flakes|garlic|mayonnaise;Crispy potatoes with spicy tomato sauce and aioli.;psaw;4
+Gambas al ajillo;15;E;c;fancy quick;prawns|garlic|chilli flakes|olive oil|parsley|baguette;Sizzling garlic prawns. Mop up the oil with bread.;ps;3
+Spanish tortilla;40;E;c;comfort;potatoes|eggs|onion|olive oil;Thick potato omelette, good hot or cold.;psaw;1
+Fabada;150;M;c;comfort adventure;butter beans|chorizo|morcilla|pork belly|saffron|paprika|onion;Asturian bean stew with chorizo and black pudding.;w;2
+Moussaka;120;M;c;comfort fancy;lamb mince|aubergines|potatoes|tinned tomatoes|cinnamon|milk|butter|flour;Greek layered aubergine and lamb with a creamy top.;sa;1
+Chicken souvlaki;40;E;c;fresh protein;chicken|lemon|oregano|garlic|pitta|tzatziki|tomatoes|red onion;Greek grilled chicken skewers with tzatziki.;s;1
+Gemista;75;E;c;healthy;peppers|tomatoes|rice|onion|mint|parsley|feta;Greek veg stuffed with herby rice.;s;1
+Pasta alla norma;35;E;c;pasta;pasta|aubergines|tinned tomatoes|garlic|basil|ricotta salata|chilli flakes;Sicilian pasta with fried aubergine and salty cheese.;sa;2
+Cacio e pepe;15;M;t;pasta quick comfort;spaghetti|pecorino|black pepper|butter;Three ingredients, glossy and peppery. TikTok loves it.;psaw;2
+Pasta puttanesca;20;E;c;pasta spicy;spaghetti|tinned tomatoes|olives|capers|anchovies|garlic|chilli flakes;Salty, punchy and made from the cupboard.;psaw;4
+Spaghetti alle vongole;20;M;c;pasta fancy adventure;spaghetti|clams|white wine|garlic|chilli flakes|parsley;Clams in white wine. Tastes like an Italian holiday.;ps;2
+Penne arrabbiata;20;E;c;pasta spicy;penne|tinned tomatoes|garlic|chilli flakes|basil|parmesan;Angry pasta: simple tomato sauce with a chilli kick.;psaw;5
+Amatriciana;25;E;c;pasta comfort;bucatini|guanciale|tinned tomatoes|pecorino|chilli flakes|white wine;Roman tomato pasta with crispy cured pork.;aw;3
+Chicken parmigiana;45;M;c;comfort fakeaway;chicken breast|breadcrumbs|eggs|flour|passata|mozzarella|parmesan|basil;Crispy breaded chicken topped with tomato and cheese.;psaw;1
+Arancini;60;M;c;fakeaway adventure;risotto rice|mozzarella|breadcrumbs|eggs|flour|parmesan|stock;Crispy fried risotto balls with molten cheese centres.;psaw;1
+Ribollita;60;E;c;soup healthy comfort;cannellini beans|cavolo nero|carrots|celery|onion|tinned tomatoes|stale bread|parmesan;Tuscan bean and bread soup.;aw;1
+'Nduja pasta;20;E;c;pasta spicy adventure;pasta|nduja|cherry tomatoes|mascarpone|basil|parmesan;Spicy spreadable salami melted into a creamy sauce.;psaw;6
+Hungarian goulash;150;M;c;soup comfort adventure;stewing beef|onion|sweet paprika|caraway seeds|peppers|potatoes|tinned tomatoes;Paprika-rich beef stew from Hungary.;aw;3
+Pierogi;75;C;c;comfort adventure;flour|eggs|potatoes|quark|onion|butter|soured cream;Polish dumplings filled with potato and cheese.;aw;1
+Chicken schnitzel;30;E;c;comfort protein;chicken breast|breadcrumbs|eggs|flour|lemon|potatoes;Golden breaded chicken with lemon.;psaw;1
+Swedish meatballs;45;E;c;comfort;beef mince|pork mince|breadcrumbs|double cream|beef stock|lingonberry jam|potatoes;Meatballs in creamy gravy with lingonberry jam.;aw;1
+Beef stroganoff;30;E;c;comfort;steak|mushrooms|onion|soured cream|mustard|paprika|rice;Quick creamy beef and mushroom stroganoff.;aw;1
+Chicken Kiev;45;M;c;comfort;chicken breast|butter|garlic|parsley|breadcrumbs|eggs|flour;Crisp chicken with a garlic butter centre.;psaw;1
+Bouillabaisse;75;C;c;soup fancy adventure;white fish|mussels|prawns|fennel|saffron|tinned tomatoes|orange zest|baguette;Marseille's saffron fish stew with rouille toasts.;s;2
+Cassoulet;180;C;c;comfort adventure;haricot beans|duck legs|toulouse sausages|pork belly|tinned tomatoes|garlic|breadcrumbs;French slow-cooked bean, sausage and duck bake.;w;1
+Tartiflette;60;M;c;comfort;potatoes|reblochon|bacon|onion|white wine|double cream;Alpine potato, bacon and melting cheese bake.;w;1
+Croque monsieur;20;E;c;quick comfort;bread|ham|gruyère|butter|milk|flour|mustard;The ultimate French ham and cheese toastie.;psaw;1
+Toad in the hole;50;E;c;comfort;sausages|flour|eggs|milk|onion|gravy;Sausages baked in a giant Yorkshire pudding.;aw;1
+Beef Wellington;150;C;c;fancy;beef fillet|puff pastry|mushrooms|prosciutto|mustard|eggs;The ultimate celebration showstopper.;w;1
+Steak & ale pie;180;M;c;comfort;stewing beef|ale|onion|mushrooms|puff pastry|beef stock|thyme;A proper pub pie with rich gravy.;aw;1
+Fish & chips;45;M;c;fakeaway comfort;cod|flour|beer|potatoes|peas|lemon|tartare sauce;Crispy beer-battered fish and chunky chips.;psaw;1
+Cornish pasties;90;M;c;comfort;flour|butter|beef skirt|potatoes|swede|onion|eggs;Hand-held pastry parcels of beef and veg.;aw;1
+Lancashire hotpot;150;E;c;comfort;lamb neck|potatoes|onion|carrots|lamb stock|thyme|butter;Lamb stew topped with crispy sliced potatoes.;aw;1
+Irish stew;120;E;c;comfort soup;lamb neck|potatoes|carrots|onion|pearl barley|stock|thyme;Simple, hearty lamb and potato stew.;w;1
+Kedgeree;40;E;c;comfort adventure;smoked haddock|basmati rice|eggs|curry powder|onion|butter|parsley;Anglo-Indian smoked fish rice with curry spices.;psaw;3
+Cauliflower cheese;45;E;c;comfort;cauliflower|cheddar|milk|butter|flour|mustard;Golden, bubbling and comforting.;aw;1
+Welsh rarebit;15;E;c;quick comfort;bread|cheddar|ale|mustard|worcestershire sauce|eggs;Posh cheese on toast with ale and mustard.;aw;1
+Chicken & leek pie;75;M;c;comfort;chicken thighs|leeks|puff pastry|double cream|chicken stock|thyme|mustard;Creamy chicken and leek under golden pastry.;aw;1
+Bubble & squeak;25;E;c;comfort quick;potatoes|cabbage|brussels sprouts|onion|butter|eggs;Crispy fried leftover veg. Boxing Day essential.;w;1
+Braised lamb shanks;180;M;c;fancy comfort;lamb shanks|red wine|onion|carrots|garlic|rosemary|tinned tomatoes|potatoes;Fall-off-the-bone lamb in red wine gravy.;aw;1
+Crispy pork belly;150;M;c;fancy;pork belly|fennel seeds|apples|onion|cider|potatoes;Crackling-topped pork belly with cider apples.;aw;1
+Chicken balti;40;E;c;curry fakeaway;chicken|onion|peppers|tinned tomatoes|balti paste|coriander|naan;Birmingham's famous one-pan curry.;psaw;5
+Pulled pork sliders;300;E;c;fakeaway comfort;pork shoulder|bbq sauce|brioche buns|coleslaw|smoked paprika|brown sugar;Slow-cooked smoky pork in soft buns.;s;2
+Sticky BBQ ribs;180;M;c;fakeaway;pork ribs|bbq sauce|brown sugar|smoked paprika|garlic|coleslaw;Fall-off-the-bone ribs with a sticky glaze.;s;2
+Buffalo chicken wings;50;E;c;fakeaway spicy;chicken wings|hot sauce|butter|garlic|blue cheese|celery;Crispy wings in tangy hot sauce with blue cheese dip.;psaw;6
+Chicken & waffles;60;M;c;comfort adventure;chicken thighs|buttermilk|flour|waffles|maple syrup|hot sauce;Southern fried chicken on waffles with maple syrup.;psaw;3
+Gumbo;120;M;c;soup spicy adventure;chicken thighs|smoked sausage|prawns|okra|peppers|celery|cajun seasoning|rice;Louisiana stew built on a dark roux.;aw;5
+Shrimp & grits;40;M;c;comfort adventure;prawns|polenta|cheddar|bacon|garlic|cajun seasoning|spring onions;Southern prawns on creamy cheesy grits.;psaw;4
+Philly cheesesteak;25;E;c;fakeaway;steak|provolone|onion|peppers|sub rolls;Thin-sliced steak and melted cheese in a soft roll.;psaw;1
+New England clam chowder;45;M;c;soup comfort adventure;clams|potatoes|bacon|onion|celery|double cream|milk;Creamy American clam and potato soup.;aw;1
+Nashville hot chicken;60;M;t;fakeaway spicy adventure;chicken thighs|buttermilk|flour|cayenne pepper|brown sugar|pickles|white bread;Crispy fried chicken brushed with fiery cayenne oil.;psaw;8
+Chicken pot pie;75;M;c;comfort;chicken|carrots|peas|celery|chicken stock|double cream|puff pastry;Creamy chicken and veg under a pastry lid.;aw;1
+Maryland crab cakes;30;M;c;fancy;crab meat|breadcrumbs|mayonnaise|mustard|eggs|old bay seasoning|lemon;Crisp golden crab cakes with lemon.;s;2
+Lentil bolognese;45;E;c;pasta healthy comfort;green lentils|spaghetti|tinned tomatoes|onion|carrots|celery|garlic;A veggie bolognese that even meat-eaters like.;aw;1
+Mushroom wellington;75;M;c;fancy;mushrooms|puff pastry|spinach|chestnuts|onion|thyme|eggs;A veggie showstopper for Christmas or Sunday lunch.;w;1
+Stuffed peppers;50;E;c;healthy;peppers|rice|beef mince|tinned tomatoes|onion|cheddar|paprika;Roasted peppers filled with rice and spiced mince.;sa;2
+Aubergine parmigiana;75;M;c;comfort;aubergines|passata|mozzarella|parmesan|basil|garlic;Layers of aubergine, tomato and melting cheese.;sa;1
+Pumpkin risotto;45;M;c;comfort;pumpkin|risotto rice|onion|stock|parmesan|sage|butter;Sweet roasted pumpkin stirred through creamy rice.;a;1
+Jackfruit tacos;40;E;c;fakeaway adventure;jackfruit|bbq sauce|smoked paprika|tortillas|red cabbage|lime|avocado;Pulled jackfruit that's convincingly like pulled pork.;psaw;3
+Gochujang tofu;30;E;t;healthy spicy;tofu|gochujang|soy sauce|honey|garlic|sesame seeds|rice|broccoli;Crispy tofu in a sticky, spicy Korean glaze.;psaw;5
+Cauliflower steaks with tahini;40;E;c;healthy adventure;cauliflower|tahini|lemon|garlic|pomegranate|parsley|cumin;Thick roasted cauliflower slices with zesty tahini.;aw;2
+Courgette fritters;25;E;c;healthy fresh;courgettes|feta|eggs|flour|mint|lemon|yoghurt;Crispy, herby fritters with lemony yoghurt.;s;1
+Asparagus risotto;35;M;c;fresh fancy;asparagus|risotto rice|onion|stock|parmesan|lemon|butter;A bright spring risotto.;p;1
+Spring lamb with peas & mint;45;M;c;fancy fresh;lamb rack|peas|mint|new potatoes|garlic|butter;Pink lamb with minty crushed peas.;p;1
+Pea & mint soup;20;E;c;soup fresh healthy;peas|mint|onion|stock|crème fraîche;Vibrant green soup in 20 minutes.;p;1
+Wild garlic pesto pasta;20;E;c;pasta fresh;wild garlic|pasta|parmesan|pine nuts|lemon|olive oil;Foraged spring pesto. Short season, big flavour.;p;1
+Gazpacho;15;E;c;soup fresh healthy;tomatoes|cucumber|peppers|garlic|sherry vinegar|olive oil|bread;Chilled Spanish tomato soup for hot days.;s;1
+Panzanella;20;E;c;fresh;tomatoes|stale bread|red onion|cucumber|basil|red wine vinegar|olive oil;Tuscan bread and tomato salad.;s;1
+Burrata with peaches;10;E;t;fresh fancy;burrata|peaches|basil|honey|chilli flakes|olive oil;Creamy burrata with juicy peaches and hot honey.;s;2
+Parsnip & apple soup;45;E;c;soup comfort;parsnips|apples|onion|stock|curry powder|double cream;Sweet, earthy and warming.;aw;2
+Venison stew;180;M;c;fancy comfort adventure;venison|red wine|juniper berries|carrots|onion|mushrooms|stock;Rich game stew for winter weekends.;aw;1
+Gochujang pasta;20;E;t;pasta spicy;pasta|gochujang|double cream|butter|garlic|parmesan|spring onions;The viral creamy Korean chilli pasta.;psaw;5
+Boursin pasta;30;E;t;pasta comfort;pasta|boursin|cherry tomatoes|garlic|basil|olive oil;The baked feta trend, with a whole Boursin instead.;psaw;1
+Lasagne soup;45;E;t;soup comfort pasta;beef mince|lasagne sheets|tinned tomatoes|stock|onion|ricotta|mozzarella;All the flavour of lasagne in a bowl. Viral and cosy.;aw;2
+Crispy smashed potatoes;50;E;t;fakeaway;new potatoes|olive oil|garlic|parmesan|rosemary;Boiled, smashed and roasted until shatteringly crisp.;psaw;1
+Pesto eggs;10;E;t;quick healthy;eggs|pesto|sourdough|chilli flakes|avocado;Eggs fried in pesto. The viral breakfast that works for dinner.;psaw;2
+Tortilla wrap hack;10;E;t;quick fakeaway;tortillas|ham|cheddar|spinach|salsa|avocado;Cut, fill and fold into a crispy toasted triangle.;psaw;2
+Feta egg tortilla;10;E;t;quick healthy;tortillas|eggs|feta|chilli flakes|spinach;Crack eggs and feta onto a tortilla, flip and fold.;psaw;2
+Air fryer salmon bites;20;E;t;healthy protein;salmon|soy sauce|honey|garlic|sesame seeds|rice;Crispy, sticky salmon cubes. TikTok's easy dinner.;psaw;1
+Green goddess salad;15;E;t;fresh healthy;cabbage|cucumber|spring onions|spinach|basil|lemon|cashews|tortilla chips;The finely chopped viral salad you scoop with chips.;s;1
+Dense bean salad;15;E;t;healthy fresh protein;butter beans|chickpeas|cucumber|red onion|feta|sun-dried tomatoes|red wine vinegar;Mostly beans, high protein and great for packed lunches.;psaw;1
+Hot honey chicken;30;E;t;fakeaway spicy;chicken thighs|honey|chilli flakes|hot sauce|garlic|rice;Sweet and fiery glazed chicken from TikTok.;psaw;5
+Birria ramen;45;M;t;soup spicy adventure;ramen noodles|beef|dried chillies|stock|onion|coriander|lime;The viral mash-up of rich birria broth and noodles.;aw;5
+Onion boil;60;E;t;fakeaway adventure;onion|butter|cajun seasoning|garlic|lemon pepper|parsley;The viral whole onion baked in spicy cajun butter.;aw;4
+Tiramisu;30;E;c;sweet fancy;mascarpone|eggs|sugar|savoiardi|espresso|cocoa powder;Coffee-soaked sponge under clouds of mascarpone.;psaw;1
+Pavlova;120;M;c;sweet fancy;egg whites|caster sugar|double cream|strawberries|raspberries|passion fruit;Crisp meringue piled with cream and summer fruit.;s;1
+Churros with chocolate;40;M;c;sweet fakeaway;flour|butter|sugar|cinnamon|dark chocolate|double cream;Crisp cinnamon-sugar dough with chocolate dipping sauce.;aw;1
+Mango sticky rice;40;E;c;sweet adventure;glutinous rice|coconut milk|mango|sugar|sesame seeds;Thai sweet coconut rice with ripe mango.;s;1
+Basque burnt cheesecake;60;E;t;sweet fancy;cream cheese|eggs|double cream|sugar|flour;Burnt on top, creamy inside and all over TikTok.;psaw;1
+Eton mess;15;E;c;sweet fresh;meringue nests|double cream|strawberries|mint;Crushed meringue, cream and strawberries. Summer in a bowl.;s;1
+Bread & butter pudding;50;E;c;sweet comfort;bread|butter|eggs|milk|double cream|sugar|sultanas;Thrifty, custardy and very British.;aw;1
+Chocolate fondants;30;M;c;sweet fancy;dark chocolate|butter|eggs|sugar|flour;Gooey molten-middle puddings.;psaw;1
+Lemon drizzle cake;60;E;c;sweet;flour|butter|sugar|eggs|lemons;Zingy sponge with a crunchy sugar top.;ps;1
+Rhubarb crumble;50;E;c;sweet comfort;rhubarb|flour|butter|sugar|oats|ginger;Tart pink rhubarb under buttery crumble.;p;1
+Mince pies;60;M;c;sweet;flour|butter|mincemeat|sugar|eggs|orange zest;Homemade festive pies.;w;1
+Panna cotta;20;E;c;sweet fancy;double cream|milk|sugar|vanilla|gelatine|raspberries;Silky set cream with a fruit sauce.;s;1
+Baklava;90;M;c;sweet adventure;filo pastry|pistachios|walnuts|butter|honey|cinnamon;Crisp layers of nuts and pastry soaked in honey syrup.;psaw;1
+Gulab jamun;45;M;c;sweet adventure;milk powder|flour|ghee|sugar|cardamom|rose water;Indian milk dumplings soaked in rose and cardamom syrup.;aw;1
+Banoffee pie;30;E;c;sweet;digestive biscuits|butter|condensed milk|bananas|double cream|chocolate;Toffee, banana and cream on a biscuit base.;psaw;1
+Dubai chocolate bar;40;M;t;sweet adventure;milk chocolate|pistachio cream|kataifi pastry|butter|tahini;The viral chocolate bar filled with crunchy pistachio.;psaw;1
+Crookies;35;E;t;sweet;croissants|butter|sugar|flour|eggs|chocolate chips;Croissants stuffed and baked with cookie dough.;psaw;1
+Summer pudding;30;E;c;sweet fresh;white bread|raspberries|strawberries|blackcurrants|redcurrants|sugar;Bread soaked in berry juice. A true British summer classic.;s;1
+Christmas pudding;300;M;c;sweet fancy;suet|breadcrumbs|dried fruit|brown sugar|eggs|brandy|mixed spice;Rich steamed fruit pudding for the big day.;w;1
+Turkey curry;40;E;c;curry comfort;turkey|onion|curry paste|tinned tomatoes|coconut milk|spinach|rice;The best use for Christmas leftovers.;w;4
+Gochujang butter gnocchi with crispy kale;25;E;o;comfort spicy adventure;gnocchi|butter|gochujang|honey|garlic|kale|parmesan;Crispy gnocchi tossed in a sweet, spicy Korean butter.;aw;5;Fry 500g gnocchi in a little oil over a medium-high heat for 8 minutes until golden. Tip onto a plate.|In the same pan, fry 2 handfuls of chopped kale with a pinch of salt for 3 minutes until crisp at the edges.|Lower the heat and add 40g butter, 2 grated garlic cloves, 1 tbsp gochujang and 1 tsp honey. Stir until glossy.|Return the gnocchi and toss to coat. Finish with grated parmesan.
+Miso caramel salmon with sesame greens;25;E;o;healthy protein fancy;salmon|miso paste|honey|soy sauce|ginger|tenderstem broccoli|sesame seeds|rice;Glossy salty-sweet salmon that tastes like a restaurant dish.;psaw;1;Heat the oven to 200C. Mix 1 tbsp miso, 1 tbsp honey, 1 tsp soy sauce and 1 tsp grated ginger.|Put 2 salmon fillets on a lined tray and spoon over the glaze. Roast for 12 to 14 minutes until caramelised.|Meanwhile cook rice. Stir-fry 200g tenderstem broccoli for 4 minutes with a splash of soy.|Serve the salmon on rice with the greens, scattered with sesame seeds.
+Harissa honey halloumi traybake;35;E;o;spicy healthy adventure;halloumi|harissa|honey|chickpeas|red onion|peppers|cherry tomatoes|lemon;Chickpeas and veg roasted crisp with sticky chilli halloumi on top.;sa;5;Heat the oven to 210C. Toss a drained tin of chickpeas, 2 sliced peppers, 1 red onion in wedges and a handful of cherry tomatoes with oil and salt. Roast for 20 minutes.|Mix 1 tbsp harissa with 1 tbsp honey.|Slice a 225g block of halloumi, lay it on top of the veg and brush with the harissa honey.|Roast for 10 more minutes until golden. Squeeze over lemon to serve.
+Kimchi cheese toastie;10;E;o;quick comfort spicy;sourdough|kimchi|cheddar|mozzarella|butter|spring onions;A crisp, gooey toastie with a tangy kimchi kick.;psaw;4;Butter the outside of 2 slices of sourdough.|On the unbuttered side, layer grated cheddar and mozzarella with 2 tbsp chopped, squeezed kimchi and sliced spring onion.|Fry butter side down in a pan over a medium heat, pressing down, for 3 minutes a side until golden and melted.
+Za'atar chicken with lemon orzo;35;E;o;fresh protein comfort;chicken thighs|za'atar|orzo|lemon|spinach|stock|greek yoghurt|garlic;Crisp herby chicken over creamy lemony orzo.;ps;2;Rub 4 boneless chicken thighs with oil, salt and 2 tbsp za'atar. Fry skin side down for 8 minutes, then turn and cook for 6 more. Set aside.|In the same pan, fry 1 garlic clove for 30 seconds, then add 150g orzo and 450ml stock. Simmer for 10 minutes, stirring, until tender.|Stir in 2 handfuls of spinach, the zest and juice of half a lemon and 2 tbsp yoghurt.|Slice the chicken on top and add an extra sprinkle of za'atar.
+Chipotle sweet potato & black bean hash;30;E;o;healthy spicy comfort;sweet potatoes|black beans|chipotle paste|red onion|peppers|eggs|avocado|lime;Smoky, crispy hash topped with runny eggs.;aw;5;Dice 2 sweet potatoes into small cubes and fry in oil for 12 minutes until soft and crisp.|Add 1 chopped red onion and 1 pepper and cook for 5 minutes.|Stir in a drained tin of black beans and 1 tbsp chipotle paste and cook for 2 minutes.|Make 4 wells, crack in the eggs, cover and cook for 4 minutes. Top with avocado and lime.
+Lemongrass coconut prawn broth;25;E;o;soup healthy spicy;prawns|coconut milk|lemongrass|ginger|rice noodles|pak choi|lime|chillies;A light, fragrant noodle broth that's ready fast.;psaw;5;Bash 2 lemongrass stalks and slice a thumb of ginger. Simmer with 400ml coconut milk and 400ml stock for 10 minutes.|Add 1 sliced chilli, 200g prawns and a chopped pak choi. Simmer for 3 minutes until the prawns are pink.|Cook 2 nests of rice noodles and divide between bowls.|Squeeze lime into the broth, season with fish sauce or salt and ladle over the noodles.
+Tandoori cauliflower tacos with mango slaw;40;E;o;fakeaway healthy spicy adventure;cauliflower|tandoori paste|yoghurt|tortillas|mango|red cabbage|lime|coriander;Charred spiced cauliflower with a sweet, crunchy slaw.;s;5;Heat the oven to 220C. Mix 2 tbsp tandoori paste with 3 tbsp yoghurt and toss with 1 cauliflower cut into florets.|Roast for 25 minutes until charred at the edges.|Toss shredded red cabbage with diced mango, lime juice, coriander and a pinch of salt.|Warm the tortillas and fill with cauliflower, slaw and a spoon of yoghurt.
+Brown butter, sage & squash orzo;40;E;o;comfort fancy;butternut squash|orzo|butter|sage|parmesan|stock|chilli flakes;Nutty brown butter and sweet squash in a cosy orzo bowl.;a;2;Roast half a butternut squash, cubed, at 200C for 25 minutes.|Simmer 150g orzo in 450ml stock for 10 minutes, stirring often.|Melt 40g butter in a small pan and cook until nutty brown, then add 8 sage leaves for 30 seconds.|Stir the squash, brown butter and a handful of parmesan into the orzo. Finish with chilli flakes.
+Peanut chilli crisp noodles;15;E;o;quick spicy fakeaway;noodles|peanut butter|chilli crisp|soy sauce|rice vinegar|honey|spring onions|cucumber;Silky, savoury noodles in a 10-minute sauce.;psaw;6;Cook 2 nests of noodles and save a splash of the water.|Whisk 2 tbsp peanut butter, 1 tbsp chilli crisp, 1 tbsp soy, 1 tsp vinegar, 1 tsp honey and 2 tbsp noodle water.|Toss the noodles in the sauce.|Top with sliced spring onions, cucumber matchsticks and more chilli crisp.
+Tamarind pork lettuce cups;25;E;o;fresh adventure spicy;pork mince|tamarind paste|fish sauce|brown sugar|garlic|chillies|little gem lettuce|mint;Sticky sour-sweet pork in crunchy lettuce leaves.;s;6;Fry 400g pork mince until browned and crispy.|Add 2 garlic cloves and 1 chilli, both chopped, and fry for 1 minute.|Stir in 1 tbsp tamarind, 1 tbsp fish sauce and 1 tbsp brown sugar and bubble until sticky.|Spoon into little gem leaves and top with mint.
+Chorizo & butter bean stew;30;E;o;comfort quick;chorizo|butter beans|tinned tomatoes|red onion|smoked paprika|spinach|crusty bread;A smoky one-pan stew. Mop it up with bread.;aw;3;Fry 100g sliced chorizo until it releases its oil, then add 1 sliced red onion and cook for 5 minutes.|Add 1 tsp smoked paprika, a tin of chopped tomatoes and 2 drained tins of butter beans. Simmer for 15 minutes.|Stir in 2 handfuls of spinach until wilted.|Serve with crusty bread.
+Spiced lamb flatbreads with pomegranate;30;E;o;fakeaway fresh adventure;lamb mince|flatbreads|cumin|cinnamon|pomegranate|mint|greek yoghurt|red onion;Crispy spiced lamb on warm flatbreads with jewels of pomegranate.;ps;3;Fry 300g lamb mince until crispy, then add 1 tsp cumin, half a tsp cinnamon and salt.|Warm the flatbreads in the oven or a dry pan.|Spread with yoghurt and top with the lamb, thinly sliced red onion, pomegranate seeds and mint.
+Ginger-spring onion tofu rice bowl;25;E;o;healthy fresh;tofu|ginger|spring onions|soy sauce|rice|cucumber|sesame oil|edamame;Crispy tofu with a zingy ginger-spring onion oil.;psaw;2;Press and cube 280g tofu, toss in cornflour and fry until crisp all over.|Finely chop a thumb of ginger and 4 spring onions. Pour over 3 tbsp sizzling hot oil and add 1 tbsp soy.|Cook rice and serve with the tofu, cucumber and edamame.|Spoon over the ginger oil and a few drops of sesame oil.
+Curried egg & spinach naan pizza;20;E;o;quick fakeaway;naan|eggs|spinach|tinned tomatoes|curry powder|mozzarella|red onion;Naan topped with spiced tomato, spinach and baked eggs.;psaw;3;Heat the oven to 220C. Mix 4 tbsp chopped tomatoes with 1 tsp curry powder and spread over 2 naan.|Top with wilted spinach, thinly sliced red onion and torn mozzarella, leaving a hollow in the middle.|Crack an egg into each hollow and bake for 10 to 12 minutes until the whites are set.
+Paprika cod with chorizo crumbs & beans;30;E;o;fancy protein;cod|chorizo|breadcrumbs|cannellini beans|cherry tomatoes|smoked paprika|garlic|parsley;Flaky cod on garlicky beans with crunchy chorizo crumbs.;psaw;2;Heat the oven to 200C. Fry 50g finely chopped chorizo, then add 4 tbsp breadcrumbs and stir until golden.|Toss a drained tin of cannellini beans and cherry tomatoes with garlic and oil in a dish. Lay 2 cod fillets on top, dusted with paprika.|Roast for 12 minutes, then scatter the chorizo crumbs over and roast for 3 more.|Finish with chopped parsley.
+Cajun salmon with charred corn salsa;25;E;o;healthy protein spicy;salmon|cajun seasoning|sweetcorn|red onion|avocado|lime|coriander|rice;Spiced salmon with a smoky, sweet corn salsa.;s;4;Rub 2 salmon fillets with 2 tsp cajun seasoning and fry skin side down for 5 minutes, then 2 minutes on the other side.|Char a drained tin of sweetcorn in a hot dry pan for 5 minutes.|Mix the corn with diced red onion, avocado, lime juice and coriander.|Serve the salmon on rice with the salsa.
+Mango chilli chicken skewers with coconut rice;35;E;o;fresh spicy protein;chicken|mango chutney|chillies|lime|coconut milk|rice|spring onions;Sticky sweet-hot skewers with fluffy coconut rice.;s;4;Toss 2 cubed chicken breasts with 2 tbsp mango chutney, 1 chopped chilli and lime zest. Thread onto skewers.|Cook 150g rice in 200ml coconut milk and 100ml water with a pinch of salt, covered, for 12 minutes.|Grill or griddle the skewers for 10 to 12 minutes, turning, until charred and cooked through.|Serve on the rice with spring onions and lime wedges.
+Beetroot & goat's cheese risotto;40;M;o;comfort fancy;beetroot|risotto rice|onion|stock|goat's cheese|thyme|walnuts;A vivid pink risotto with tangy goat's cheese.;aw;1;Soften 1 chopped onion in butter, then stir in 160g risotto rice for 1 minute.|Add 750ml hot stock a ladle at a time, stirring, for about 18 minutes.|Grate in 2 cooked beetroot halfway through.|Stir in a knob of butter and season. Top with crumbled goat's cheese, thyme and toasted walnuts.
+Maple-mustard sausage & apple traybake;45;E;o;comfort;sausages|apples|red onion|new potatoes|maple syrup|wholegrain mustard|rosemary;Sticky sausages with roasted apples and potatoes.;a;1;Heat the oven to 200C. Toss halved new potatoes and red onion wedges in oil and roast for 15 minutes.|Add 6 sausages and 2 apples cut into wedges, with rosemary. Roast for 20 minutes.|Mix 2 tbsp maple syrup with 1 tbsp wholegrain mustard and brush over everything.|Roast for 10 more minutes until sticky.
+Spiced parsnip soup with chilli croutons;45;E;o;soup comfort spicy;parsnips|onion|stock|cumin|garam masala|bread|chilli flakes|double cream;Sweet parsnip soup with crunchy spiced croutons.;w;4;Soften 1 onion in oil, add 1 tsp cumin and 1 tsp garam masala and cook for 1 minute.|Add 4 chopped parsnips and 1 litre of stock. Simmer for 25 minutes, then blend with a splash of cream.|Toss cubed bread with oil and chilli flakes and bake at 200C for 8 minutes.|Serve the soup topped with croutons.
+Crushed pea & ricotta toast with hot honey;15;E;o;quick fresh;peas|ricotta|mint|lemon|sourdough|honey|chilli flakes;Bright spring toast with sweet heat.;p;2;Cook 200g peas for 3 minutes, drain and crush with lemon juice, mint, salt and olive oil.|Toast thick slices of sourdough.|Spread with ricotta and pile the peas on top.|Warm 2 tbsp honey with a pinch of chilli flakes and drizzle over.
+Watermelon, feta & chilli salad;10;E;o;fresh healthy;watermelon|feta|red onion|mint|chillies|lime|olive oil;Juicy, salty and a little bit spicy. Perfect for hot days.;s;3;Cut a quarter of a watermelon into chunks.|Scatter over crumbled feta, finely sliced red onion and chilli.|Dress with lime juice and olive oil, then add mint leaves.
+Sriracha mac & cheese;40;E;o;comfort spicy pasta;macaroni|cheddar|milk|butter|flour|sriracha|spring onions|breadcrumbs;Classic mac and cheese with a garlicky chilli kick.;aw;5;Cook 250g macaroni until just tender.|Melt 30g butter, stir in 30g flour, then whisk in 500ml milk until thick. Add 150g grated cheddar and 2 tbsp sriracha.|Mix with the pasta, tip into a dish and top with breadcrumbs.|Grill for 5 minutes until golden, then scatter with spring onions.
+Korean BBQ mushroom tacos;30;E;o;fakeaway spicy healthy;mushrooms|gochujang|soy sauce|maple syrup|garlic|tortillas|red cabbage|sesame seeds;Sticky, meaty mushrooms in tacos. Fully plant-based.;psaw;5;Tear 300g mushrooms into strips and fry in a hot pan until browned and crisp.|Mix 1 tbsp gochujang, 1 tbsp soy, 1 tbsp maple syrup and 1 garlic clove, add to the pan and toss until sticky.|Warm the tortillas and fill with mushrooms and shredded cabbage.|Finish with sesame seeds.
+'Nduja & tenderstem orecchiette;20;E;o;pasta spicy fancy;orecchiette|nduja|tenderstem broccoli|garlic|lemon|parmesan|breadcrumbs;Spicy, savoury pasta with crunchy greens.;aw;6;Cook 200g orecchiette, adding chopped tenderstem broccoli for the last 4 minutes.|In a pan, melt 60g nduja with 1 garlic clove until it turns into an oily sauce.|Add the pasta and broccoli with a splash of pasta water and toss until glossy.|Finish with lemon zest, parmesan and toasted breadcrumbs.
+Chai-spiced rice pudding;45;E;o;sweet comfort;pudding rice|milk|sugar|cinnamon|cardamom|ginger|vanilla;Creamy rice pudding with warming chai spices.;w;1;Put 100g pudding rice, 800ml milk, 3 tbsp sugar, 1 cinnamon stick, 4 crushed cardamom pods and a pinch of ground ginger in a pan.|Simmer gently, stirring often, for 35 to 40 minutes until thick and creamy.|Stir in a little vanilla and remove the whole spices before serving.
+Strawberry & black pepper Eton mess;15;E;o;sweet fresh;strawberries|meringue nests|double cream|black pepper|balsamic vinegar|mint;A grown-up Eton mess with a peppery twist.;s;1;Toss 300g halved strawberries with 1 tsp balsamic, 1 tsp sugar and a little cracked black pepper. Leave for 10 minutes.|Whip 200ml double cream to soft peaks.|Fold in crushed meringues and most of the strawberries.|Spoon into bowls and top with the rest of the strawberries and mint.
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'):[];
+
+/* ---------- built-in recipes ---------- */
+const DIFF={E:'Easy',M:'Medium',C:'Challenging'},SRC={c:'classic',t:'tiktok',o:'original'};
+const DB=$('#recipes').textContent.trim().split('\n').map(l=>{const[name,m,d,s,tags,ings,why,sea,sp,steps]=l.trim().split(';');
+ return{name,mins:+m,difficulty:DIFF[d],source:SRC[s],tags:tags.split(' '),ingredients:ings.split('|'),why,seasons:sea,spice:+sp,steps:steps?steps.split('|'):null}});
+
+/* ---------- diet, worked out from ingredient names ---------- */
+const MEAT=/chicken|beef|lamb|pork|bacon|chorizo|sausage|steak|mince\b|duck|turkey|\bham\b|pancetta|prosciutto|guanciale|salami|pepperoni|nduja|venison|veal|goat meat|suet|gravy|lardons|morcilla|brisket|ribs|wings|pâté|gelatine/;
+const FISH=/salmon|prawn|\bcod\b|haddock|tuna|fish|anchov|mussel|squid|crab|scallop|mackerel|sardine|clam|octopus|lobster|sea bass|shrimp|bonito|dashi|oyster sauce|worcestershire|caesar/;
+const DAIRY=/cheese|cheddar|parmesan|mozzarella|feta|halloumi|paneer|ricotta|mascarpone|burrata|gruy|pecorino|provolone|reblochon|boursin|quark|yoghurt|crème fraîche|ghee|pesto|chocolate chips|milk chocolate|milk powder|buttermilk|caesar|tzatziki|cream|milk|butter|brioche|croissant/;
+const NOTDAIRY=/coconut|peanut butter|butter beans|butternut|oat milk|soya milk|pistachio cream/;
+const EGG=/\begg|mayonnaise|aioli|burger sauce|caesar|meringue|savoiardi|brioche|waffles|tartare/;
+const GLUTEN=/pasta|spaghetti|linguine|macaroni|penne|bucatini|orzo|orecchiette|lasagne|noodles|udon|ramen|flour|bread|baguette|panko|croutons|tortilla|pitta|naan|flatbread|buns|rolls|loaf|sourdough|pastry|dough|gnocchi|couscous|bulgur|barley|beer|\bale\b|suet|gravy|soy sauce|hoisin|oyster sauce|miso|biscuit|biscoff|digestive|savoiardi|croissant|waffle|pancakes|wrappers|wheat|kataifi|oats|okonomiyaki|worcestershire|injera|fish fingers|fish cakes|mincemeat|meringue nests/;
+const NOTGLUTEN=/rice noodles|glass noodles|rice flour|gram flour|cornflour|masa harina|tortilla chips|rice paper|gluten-free|tamari/;
+const any=(r,re,not)=>arr(r.ingredients).some(i=>{const l=i.toLowerCase();return re.test(l)&&!(not&&not.test(l))&&!(re===MEAT&&/plant-based|mincemeat/.test(l))});
+const dietOk=(r,d)=>{if(!d||!arr(r.ingredients).length)return true;
+ const meat=any(r,MEAT),fish=any(r,FISH),dairy=any(r,DAIRY,NOTDAIRY),egg=any(r,EGG),honey=arr(r.ingredients).some(i=>/honey/.test(i.toLowerCase()));
+ return d==='Vegetarian'?!meat&&!fish:d==='Vegan'?!meat&&!fish&&!dairy&&!egg&&!honey:d==='Pescatarian'?!meat:d==='Gluten-free'?!any(r,GLUTEN,NOTGLUTEN):d==='Dairy-free'?!dairy:true};
+
+/* ---------- ingredient matching ---------- */
+const BASIC=new Set(['garlic','onion','olive oil','stock','sugar']);
+const GROUPS=[['cheese','cheddar','mozzarella','parmesan','feta','halloumi','pecorino','gruyere'],['pasta','spaghetti','linguine','macaroni','penne','fusilli','rigatoni','lasagne','gnocchi','orzo','bucatini','orecchiette'],['fish','salmon','cod','haddock','tuna','trout','bass'],['noodle','ramen','udon'],['beef','steak','brisket'],['chilli','chillie'],['potato','spud'],['prawn','shrimp'],['aubergine','eggplant'],['courgette','zucchini']];
+const sing=w=>w.length>3?w.replace(/oes$/,'o').replace(/ies$/,'y').replace(/s$/,''):w;
+const toks=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z]+/).filter(w=>w.length>2).map(sing);
+const grp=w=>GROUPS.findIndex(g=>g.includes(w));
+const match=(user,ing)=>{const u=toks(user),r=toks(ing);return u.some(a=>r.some(b=>a===b||(grp(a)>-1&&grp(a)===grp(b))))};
+const haveIt=ing=>st.ing.some(u=>match(u,ing));
+
+/* ---------- moods, cravings, seasons, spice ---------- */
+const CRAVE={'Comfort food':'comfort','Quick & easy':'quick','Healthy':'healthy','High protein':'protein','Spicy':'spicy','Something new':'adventure','Pasta':'pasta','Curry':'curry','Soup':'soup','Fresh & light':'fresh','Fakeaway':'fakeaway','Something sweet':'sweet','Fancy':'fancy'};
+const MOOD={'Tired':['quick','comfort'],'Lazy':['quick','fakeaway'],'Stressed':['comfort','quick'],'Cold & cosy':['comfort','soup','curry'],'Happy':['fresh','fakeaway'],'Celebrating':['fancy','sweet'],'Adventurous':['adventure','spicy'],'Under the weather':['soup','healthy']};
+const SEAS=[['','Any'],['p','Spring'],['s','Summer'],['a','Autumn'],['w','Winter']];
+const NOW='wwpppsssaaaw'[new Date().getMonth()];
+const tagsOf=r=>[...(r.tags||[]),...(r.mins&&r.mins<=25?['quick']:[]),...(r.spice>=5?['spicy']:[])];
+const heatWord=n=>n<=1?'No heat':n<=3?'Mild':n<=5?'Medium':n<=7?'Hot':n<=9?'Very hot':'Extreme';
+const heatCol=n=>n<=3?'#f2b632':n<=6?'#f07a1a':'#d7263d';
+const gauge=n=>n?`<span class="sp" title="Spice ${n} out of 10"><span class="spb"><i style="width:${n*10}%;background:${heatCol(n)}"></i></span>${n}/10</span>`:'';
+
+/* ---------- substitutions ---------- */
+const SW={
+'feta':[['goat’s cheese','Crumbles and bakes the same way'],['halloumi','Saltier and squeakier, so chop it small'],['cream cheese','Creamier and milder; add a pinch of salt']],
+'double cream':[['crème fraîche','Keep the heat low so it doesn’t split'],['milk + butter','About 3 parts milk to 1 part melted butter'],['evaporated milk','Works in sauces; slightly sweeter']],
+'soured cream':[['Greek yoghurt','Same amount'],['crème fraîche','Same amount']],
+'yoghurt':[['soured cream','Same amount'],['crème fraîche','Same amount']],
+'parmesan':[['mature cheddar','Grate it finely'],['pecorino','Swaps 1:1'],['nutritional yeast','Vegan, nutty and cheesy']],
+'cheddar':[['any hard cheese','Red Leicester, Gruyère or Double Gloucester all melt well'],['mozzarella','Milder and stretchier']],
+'mozzarella':[['cheddar','Melts well, stronger taste'],['any melting cheese','Gouda, Emmental or Edam']],
+'halloumi':[['paneer','Fry until golden and add salt'],['firm tofu','Press it dry, then fry']],
+'paneer':[['halloumi','Saltier; soak in water for 10 minutes'],['firm tofu','Press and fry first']],
+'ricotta':[['cottage cheese','Blend it smooth'],['mascarpone','Richer']],
+'cottage cheese':[['ricotta','Swaps 1:1'],['Greek yoghurt','A bit wetter; drain it first']],
+'cream cheese':[['mascarpone','Richer'],['thick Greek yoghurt','Lighter and tangier']],
+'butter':[['olive oil','Use about three-quarters of the amount'],['baking spread','Swaps 1:1, including in baking']],
+'milk':[['oat or soya milk','Swaps 1:1'],['water + a splash of cream','For sauces']],
+'eggs':[['flax egg','1 tbsp ground flaxseed + 3 tbsp water per egg; baking only'],['half a mashed banana per egg','Baking only; adds sweetness']],
+'chicken':[['turkey','Swaps 1:1'],['chickpeas or tofu','For a veggie version; cut the cooking time'],['prawns','Add near the end and cook for 3 minutes']],
+'whole chicken':[['chicken thighs or legs','Roast for about 40 minutes']],
+'beef mince':[['turkey or pork mince','Swaps 1:1'],['lentils','A tin of lentils per 250g mince for a veggie version'],['plant-based mince','Swaps 1:1']],
+'lamb mince':[['beef mince','Swaps 1:1'],['lentils','For a veggie version']],
+'pork mince':[['chicken or turkey mince','Swaps 1:1'],['finely chopped mushrooms','For a veggie version']],
+'lamb':[['beef braising steak','Same slow cooking'],['chickpeas + aubergine','Veggie version; cook for less time']],
+'pork':[['chicken thighs','Cook through fully'],['jackfruit or mushrooms','Veggie version']],
+'duck':[['chicken thighs','Crisp the skin well'],['pork belly','Rich in the same way']],
+'steak':[['chicken breast, sliced','Cook through fully'],['tofu','Press and fry first']],
+'beef':[['lamb shoulder','Same slow cooking'],['mushrooms + lentils','Veggie version; cook for less time']],
+'bacon':[['pancetta','Swaps 1:1'],['chorizo','Smokier, adds paprika'],['smoked tofu','Veggie version']],
+'chorizo':[['bacon + smoked paprika','1 tsp paprika gives the smoky flavour'],['pepperoni','Swaps 1:1']],
+'nduja':[['chorizo + chilli flakes','Chop finely and fry'],['harissa','Veggie version, adds heat']],
+'sausage':[['veggie sausages','Swaps 1:1'],['pork mince + fennel seeds','Crumble or shape it']],
+'salmon':[['trout','Cooks the same'],['cod or haddock','Cook a little less'],['tinned salmon','Fine for bowls and pasta']],
+'prawns':[['chicken pieces','Cook through properly'],['white fish chunks','Add near the end'],['mushrooms','Veggie version']],
+'mussels':[['clams','Cook the same way'],['prawns','Add near the end']],
+'clams':[['mussels','Cook the same way'],['prawns','Add near the end']],
+'white fish':[['salmon','Swaps 1:1'],['any white fish','Cod, haddock, pollock or basa']],
+'cod':[['haddock or pollock','Swaps 1:1'],['salmon','Richer']],
+'sea bass':[['sea bream or trout','Swaps 1:1'],['any white fish','Cook a little less']],
+'smoked haddock':[['smoked mackerel','Flake it in at the end'],['any white fish','Less smoky']],
+'tuna':[['tinned salmon','Swaps 1:1'],['chickpeas, mashed','Veggie version']],
+'pasta':[['any pasta shape','Long shapes for thin sauces, short for chunky ones'],['gluten-free pasta','Swaps 1:1'],['rice','For bakes, use cooked rice']],
+'lasagne sheets':[['any flat pasta','Swaps 1:1'],['thin courgette slices','Lower-carb version']],
+'noodles':[['any noodles','Cook as the packet says'],['spaghetti','Works in stir-fries and soups']],
+'rice':[['couscous','Ready in 5 minutes'],['quinoa','Swaps 1:1'],['microwave rice pouch','Two minutes']],
+'risotto rice':[['pearl barley','Takes longer and tastes nutty'],['any short-grain rice','Swaps 1:1']],
+'potato':[['sweet potatoes','Cook a little less'],['any potatoes','Swaps 1:1']],
+'tortillas':[['pitta or flatbread','Swaps 1:1'],['lettuce cups','Lower-carb version']],
+'tinned tomatoes':[['passata','Swaps 1:1'],['fresh tomatoes, chopped','Cook a little longer']],
+'passata':[['tinned tomatoes, blended','Swaps 1:1']],
+'tomato purée':[['ketchup','Use half as much; sweeter'],['passata, cooked down','Use three times as much']],
+'tomato':[['tinned cherry tomatoes','Swaps 1:1'],['any tomatoes, chopped','Swaps 1:1']],
+'coconut milk':[['double cream','Richer, not coconutty'],['yoghurt','Stir in off the heat so it doesn’t split']],
+'stock':[['stock cube + water','Swaps 1:1'],['water + a splash of soy sauce','Adds savouriness']],
+'onion':[['any onion or shallots','Swaps 1:1'],['leek','Milder'],['onion powder','1 tsp per onion']],
+'garlic':[['garlic granules','½ tsp per clove'],['garlic paste','1 tsp per clove']],
+'ginger':[['ground ginger','½ tsp per thumb of fresh'],['ginger paste','1 tsp per thumb']],
+'galangal':[['fresh ginger','Swaps 1:1, slightly less citrusy']],
+'lemongrass':[['lemongrass paste','1 tbsp per stalk'],['lime zest','A little zest gives the citrus note']],
+'lime leaves':[['lime zest','Zest of half a lime per 4 leaves']],
+'lemon':[['lime','Swaps 1:1'],['a splash of vinegar','For sharpness']],
+'lime':[['lemon','Swaps 1:1'],['a splash of vinegar','For sharpness']],
+'herb':[['dried herbs','1 tsp dried per 1 tbsp fresh'],['leave it out','Mostly a garnish, so the dish still works']],
+'spinach':[['kale','Cook a little longer'],['frozen spinach','Squeeze it dry'],['peas','Different but works']],
+'pepper':[['courgette','Cooks the same'],['jarred roasted peppers','Add near the end']],
+'mushroom':[['courgette','Cooks the same'],['aubergine','Cook a bit longer']],
+'aubergine':[['courgette','Cooks faster'],['mushrooms','Meaty texture']],
+'broccoli':[['green beans','Swaps 1:1'],['frozen mixed veg','Swaps 1:1']],
+'green beans':[['broccoli','Swaps 1:1'],['peas','Swaps 1:1']],
+'peas':[['sweetcorn','Swaps 1:1'],['edamame','Swaps 1:1']],
+'carrot':[['any root veg','Parsnip or swede'],['leave them out','The dish still works']],
+'celery':[['leave it out','The dish still works'],['extra onion','For flavour']],
+'cabbage':[['kale or spring greens','Swaps 1:1'],['bag of coleslaw mix','Quick and shredded']],
+'chickpeas':[['butter beans','Swaps 1:1'],['any tinned beans','Swaps 1:1']],
+'beans':[['any tinned beans','Swaps 1:1'],['lentils','Swaps 1:1']],
+'lentils':[['tinned lentils','Cut the cooking time'],['yellow split peas','Takes longer']],
+'soy sauce':[['tamari','Gluten-free'],['Worcestershire sauce','Use less']],
+'fish sauce':[['soy sauce + a squeeze of lime','Swaps 1:1']],
+'oyster sauce':[['hoisin + soy sauce','Half and half'],['soy sauce + pinch of sugar','Simpler']],
+'mirin':[['rice vinegar + sugar','1 tbsp vinegar + 1 tsp sugar'],['dry sherry','Swaps 1:1']],
+'tamarind':[['lime juice + brown sugar','Equal parts']],
+'gochujang':[['sriracha + miso','Half and half'],['chilli paste + honey','Sweet heat']],
+'chilli':[['any hot sauce','Add to taste'],['chilli flakes','A pinch'],['leave it out','Milder but still tasty']],
+'harissa':[['chilli paste + cumin','1 tsp cumin per tbsp'],['sriracha','Hotter, less smoky']],
+'mayonnaise':[['Greek yoghurt','Lighter'],['vegan mayo','Swaps 1:1']],
+'honey':[['maple syrup','Swaps 1:1'],['golden syrup','Swaps 1:1']],
+'maple syrup':[['honey','Swaps 1:1'],['golden syrup','Swaps 1:1']],
+'curry':[['any curry paste or powder','2 tbsp paste is about 1 tbsp powder plus a little oil']],
+'spice':[['garam masala or curry powder','Close enough in most curries'],['cumin + paprika + chilli','About 1 tsp each']],
+'seasoning':[['smoked paprika + cumin + chilli powder','About 1 tsp of each']],
+'flour':[['gluten-free flour','Swaps 1:1'],['cornflour','For thickening only; use half']],
+'cornflour':[['plain flour','Use twice as much']],
+'breadcrumbs':[['crushed cornflakes','Extra crunchy'],['blitzed stale bread','Swaps 1:1']],
+'pizza dough':[['tortilla wraps','Makes a crispy thin base'],['naan or pitta','Swaps 1:1']],
+'pastry':[['ready-rolled puff or shortcrust','Swaps 1:1'],['mashed potato topping','Makes it a pie']],
+'gnocchi':[['small potatoes, halved','Roast a little longer'],['pasta','Cook it first']],
+'wine':[['stock + a squeeze of lemon','Same amount'],['leave it out','Fine to skip']],
+'vodka':[['leave it out','Add a squeeze of lemon instead']],
+'brandy':[['leave it out','Add a splash of Worcestershire sauce instead']],
+'ale':[['stock + 1 tsp Marmite','Rich and savoury']],
+'beer':[['sparkling water','Keeps batter light']],
+'avocado':[['guacamole','Swaps 1:1'],['cucumber','For freshness']],
+'sugar':[['honey or syrup','Use a bit less'],['any sugar','Swaps 1:1']],
+'bananas':[['apple sauce','About 60g per banana, in baking']],
+'dates':[['raisins or sultanas','Swaps 1:1'],['prunes','Swaps 1:1']],
+'oats':[['muesli','Swaps 1:1'],['gluten-free oats','Swaps 1:1']],
+'tofu':[['chickpeas','Swaps 1:1'],['paneer','Not vegan']],
+'pesto':[['olive oil, garlic + parmesan','Blend or stir together'],['sun-dried tomato paste','Different but delicious']],
+'sun-dried tomatoes':[['roasted peppers','Swaps 1:1'],['tomato purée','A small spoonful']],
+'kimchi':[['sauerkraut + chilli flakes','Tangy and spicy']],
+'chocolate':[['cocoa powder + butter','3 tbsp cocoa + 1 tbsp butter per 30g'],['any chocolate','Swaps 1:1']],
+'cocoa powder':[['melted dark chocolate','About 30g per 2 tbsp; use less sugar']]};
+const KEYW=[['basil','herb'],['parsley','herb'],['coriander','herb'],['dill','herb'],['thyme','herb'],['mint','herb'],['sage','herb'],['rosemary','herb'],['oregano','herb'],['sriracha','chilli'],['hot sauce','chilli'],['scotch bonnet','chilli'],['cayenne','chilli'],['chilli','chilli'],['chillies','chilli'],['gochugaru','chilli'],['noodle','noodles'],['spaghetti','pasta'],['linguine','pasta'],['macaroni','pasta'],['penne','pasta'],['orzo','pasta'],['bucatini','pasta'],['orecchiette','pasta'],['masala','curry'],['curry','curry'],['berbere','spice'],['ras el hanout','spice'],['spice','spice'],['seasoning','seasoning'],['shallot','onion'],['leek','onion'],['onion','onion'],['cheese','cheddar'],['gruy','cheddar'],['pecorino','parmesan'],['wine','wine'],['tomato','tomato'],['potato','potato'],['mushroom','mushroom'],['aubergine','aubergine'],['pepper','pepper'],['bean','beans'],['lentil','lentils'],['carrot','carrot'],['pastry','pastry'],['chocolate','chocolate'],['sausage','sausage'],['lamb','lamb'],['pork','pork'],['duck','duck'],['beef','beef'],['chicken','chicken'],['cabbage','cabbage'],['greens','spinach'],['kale','spinach'],['chard','spinach'],['cream','double cream']];
+const swapsFor=ing=>{const i=ing.toLowerCase();if(SW[i])return SW[i];
+ if(i==='peppercorns'||i==='black pepper'||i==='white pepper')return [['ground black pepper','A good grind of it']];
+ for(const[k,key]of KEYW)if(i.includes(k)&&SW[key])return SW[key];
+ for(const k in SW)if(i.includes(k))return SW[k];return null};
+
+/* ---------- state ---------- */
+const KEY='wfd-v1',SKEY='wfd-saved',RKEY='wfd-last2';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let st={ing:[],crave:[],mood:[],time:'',diet:'',tiktok:true,season:'',spice:10,src:'',...load(KEY,{})};
+if(!['','20','40','60'].includes(st.time))st.time='';
+let saved=load(SKEY,[]);
+const save=()=>put(KEY,st);
+const fresh=r=>DB.find(d=>d.name===r.name)||r;
+
+/* ---------- form ---------- */
+const chips=(el,list,k)=>{el.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="${st[k].includes(x)}">${esc(x)}</button>`).join('');
+ el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{const v=list[i];st[k]=st[k].includes(v)?st[k].filter(y=>y!==v):[...st[k],v];b.setAttribute('aria-pressed',st[k].includes(v));save()})};
+chips($('#crave'),Object.keys(CRAVE),'crave');chips($('#mood'),Object.keys(MOOD),'mood');
+const drawSeason=()=>{$('#season').innerHTML=SEAS.map(([c,n])=>`<button type="button" data-c="${c}" aria-pressed="${st.season===c}">${n}${c&&c===NOW?'<small>now</small>':''}</button>`).join('');
+ $('#season').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.season=b.dataset.c;save();drawSeason()})};
+drawSeason();
+const drawTags=()=>{$('#tags').innerHTML=st.ing.map((x,i)=>`<span class="tag">${esc(x)}<button type="button" data-i="${i}" aria-label="Remove ${esc(x)}">×</button></span>`).join('');
+ $('#tags').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.ing.splice(+b.dataset.i,1);save();drawTags()})};
+const addIng=()=>{$('#ing').value.split(',').map(s=>s.trim()).filter(Boolean).forEach(x=>{if(!st.ing.some(y=>y.toLowerCase()===x.toLowerCase()))st.ing.push(x)});$('#ing').value='';save();drawTags()};
+$('#addIng').onclick=addIng;
+$('#ing').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addIng()}});
+drawTags();
+['time','diet','src'].forEach(k=>{const el=$('#'+k);el.value=st[k]||'';el.onchange=()=>{st[k]=el.value;save()}});
+const spiceTxt=()=>{$('#spiceOut').textContent=st.spice>=10?'Any heat':`Up to ${st.spice}/10`};
+$('#spice').value=st.spice;spiceTxt();$('#spice').oninput=()=>{st.spice=+$('#spice').value;spiceTxt();save()};
+$('#tiktok').checked=st.tiktok!==false;$('#tiktok').onchange=()=>{st.tiktok=$('#tiktok').checked;save()};
+
+/* ---------- links ---------- */
+const q=r=>r.search||r.name;
+const bbc=r=>'https://www.bbcgoodfood.com/search?q='+encodeURIComponent(q(r));
+const wai=r=>'https://www.google.com/search?q='+encodeURIComponent('site:waitrose.com/ecom/recipes '+q(r));
+const tt=r=>'https://www.tiktok.com/search?q='+encodeURIComponent(q(r)+' recipe');
+
+/* ---------- cards ---------- */
+const isSaved=r=>saved.some(s=>s.name===r.name);
+const timeTxt=r=>r.mins?(r.mins>=120?`${Math.round(r.mins/60)} hr`:`${r.mins} min`):(r.time||'');
+const badge=r=>r.ai?'<span class="badge b-c">Idea from Claude</span>':r.source==='tiktok'?'<span class="badge b-t">Viral on TikTok</span>':r.source==='original'?'<span class="badge b-o">Created by Claude · method inside</span>':'<span class="badge b-c">On recipe sites</span>';
+const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.4 3.2 5 6.6 5c2 0 3.6 1.1 4.4 2.6h2C13.8 6.1 15.4 5 17.4 5c3.4 0 5.5 3.4 4.1 6.7C19.5 16.4 12 21 12 21z"/></svg>';
+let lists={cards:[],saved:[]};
+const card=(r,i,where)=>{const ings=arr(r.ingredients),got=st.ing.length?ings.filter(haveIt):[];
+ return `<article class="card">
+ <button class="heart" data-w="${where}" data-i="${i}" aria-pressed="${isSaved(r)}" aria-label="Save ${esc(r.name)}">${heart}</button>
+ ${badge(r)}
+ <h3>${esc(r.name)}</h3>
+ <div class="meta">${timeTxt(r)?`<span>${esc(timeTxt(r))}</span>`:''}${r.difficulty?`<span>${esc(r.difficulty)}</span>`:''}${gauge(r.spice)}${got.length?`<span class="ok">You have ${got.length} of ${ings.length}</span>`:''}</div>
+ <p class="why">${esc(r.why)}</p>
+ ${got.length?`<div class="have">${got.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+ <button class="btn open" data-w="${where}" data-i="${i}">View recipe</button>
+</article>`};
+const render=(where,list,emptyMsg)=>{lists[where]=list;const el=$('#'+where);
+ el.innerHTML=list.length?list.map((r,i)=>card(r,i,where)).join(''):`<div class="empty">${esc(emptyMsg||'Nothing saved yet. Tap the heart on a dish you like.')}</div>`};
+const drawSaved=()=>{$('#sCount').textContent=saved.length;render('saved',saved.map(fresh))};
+const refreshHearts=()=>document.querySelectorAll('.heart').forEach(h=>{const r=lists[h.dataset.w][+h.dataset.i];if(r)h.setAttribute('aria-pressed',isSaved(r))});
+const toggleSave=r=>{saved=isSaved(r)?saved.filter(s=>s.name!==r.name):[r,...saved];put(SKEY,saved);drawSaved();refreshHearts()};
+document.addEventListener('click',e=>{const h=e.target.closest('.heart');if(h){toggleSave(lists[h.dataset.w][+h.dataset.i]);return}
+ const o=e.target.closest('.open');if(o)openDish(lists[o.dataset.w][+o.dataset.i])});
+
+/* ---------- offline recipe search ---------- */
+const basePool=()=>DB.filter(r=>dietOk(r,st.diet)&&(st.tiktok||r.source!=='tiktok')&&(!st.src||SRC[st.src]===r.source));
+const pool=()=>basePool().filter(r=>(!st.time||r.mins<=+st.time)&&(!st.season||r.seasons.includes(st.season))&&r.spice<=st.spice);
+const rank=()=>{
+ const want=st.crave.map(c=>CRAVE[c]),moodT=st.mood.flatMap(m=>MOOD[m]||[]),slow=st.mood.some(m=>m==='Tired'||m==='Lazy');
+ return pool().map(r=>{const t=tagsOf(r),got=r.ingredients.filter(haveIt).length,need=r.ingredients.filter(i=>!haveIt(i)&&!BASIC.has(i)).length;
+  let s=got*4-need*0.6+want.filter(w=>t.includes(w)).length*5+moodT.filter(w=>t.includes(w)).length*2;
+  if(st.ing.length&&!got)s-=6;
+  if(want.length&&!want.some(w=>t.includes(w)))s-=4;
+  if(slow&&r.mins<=30)s+=2;
+  if(slow&&r.difficulty==='Challenging')s-=3;
+  if(!st.season&&r.seasons.includes(NOW)&&r.seasons.length<4)s+=0.8;
+  return{r,s:s+Math.random()*0.8}}).sort((a,b)=>b.s-a.s);
+};
+const show=(list,title,note,empty)=>{$('#rtitle').textContent=title;$('#note').textContent=note;render('cards',list,empty);put(RKEY,{title,names:list.map(r=>r.name)})};
+const filtersTxt=()=>[st.season&&SEAS.find(s=>s[0]===st.season)[1].toLowerCase(),st.diet&&st.diet.toLowerCase(),st.spice<10&&`spice up to ${st.spice}`].filter(Boolean).join(', ');
+const find=surprise=>{
+ $('#hint').textContent='';$('#q').value='';
+ if($('#ing').value.trim())addIng();
+ const ft=filtersTxt();
+ if(surprise){const p=pool().sort(()=>Math.random()-0.5).slice(0,9);show(p,'Surprise picks',`${p.length} random dishes${ft?` (${ft})`:''}.`,'No dishes fit your current settings. Try loosening the season, spice or time.');}
+ else{
+  if(!st.ing.length&&!st.crave.length&&!st.mood.length&&!st.season){$('#hint').textContent='Add an ingredient, tap something you fancy or pick a season first, or press Surprise me.';return}
+  const r=rank().slice(0,12).map(x=>x.r);
+  show(r,st.mood.length?`For feeling ${st.mood.join(' & ').toLowerCase()}`:'Ideas for you',`${r.length} dishes from the built-in collection${ft?` (${ft})`:''}. Tap one for spice, swaps and more.`,'Nothing fits those settings. Try a longer cooking time, another season or a higher spice limit.');
+ }
+ if(innerWidth<=860)$('.res').scrollIntoView({behavior:'smooth'});
+};
+$('#f').addEventListener('submit',e=>{e.preventDefault();find(false)});
+$('#surp').onclick=()=>find(true);
+
+/* search box */
+$('#q').addEventListener('input',()=>{const v=$('#q').value.trim();
+ if(!v){restore();return}
+ const t=toks(v);
+ const r=DB.filter(d=>dietOk(d,st.diet)&&t.every(w=>toks(d.name+' '+d.ingredients.join(' ')+' '+d.tags.join(' ')).some(x=>x.startsWith(w)||(grp(w)>-1&&grp(w)===grp(x)))));
+ $('#rtitle').textContent=`Results for “${v}”`;$('#note').textContent=`${r.length} dish${r.length===1?'':'es'}`;
+ render('cards',r,'No built-in dishes match. Try another word, or use the buttons on a dish to search the recipe sites.');
+});
+
+/* first view */
+const restore=()=>{const l=load(RKEY,null);
+ const list=l?.names?.map(n=>DB.find(d=>d.name===n)).filter(Boolean)||[];
+ if(list.length){$('#rtitle').textContent=l.title;$('#note').textContent='Your last search.';render('cards',list)}
+ else{const p=['Baked feta pasta','Korean fried chicken','Gochujang butter gnocchi with crispy kale','Butter chicken','Jerk chicken','Laksa','Miso caramel salmon with sesame greens','Leek & potato soup','Lamb tagine with apricots'].map(n=>DB.find(d=>d.name===n)).filter(Boolean);
+  $('#rtitle').textContent='Ideas for tonight';$('#note').textContent=`A taste of ${DB.length} built-in recipes. Fill in the steps for your own.`;render('cards',p)}};
+restore();drawSaved();
+const cnt=s=>DB.filter(d=>d.source===s).length;
+$('#foot').textContent=`${DB.length} built-in recipes: ${cnt('classic')} classics you can look up on BBC Good Food and Waitrose, ${cnt('tiktok')} viral TikTok dishes and ${cnt('original')} original recipes created by Claude with the method included. Everything except the site links and the optional Claude ideas works offline. Diet labels are worked out from ingredient names, so check packaging.`;
+
+/* tabs */
+const tab=w=>{const d=w==='disc';$('#vDisc').hidden=!d;$('#vSaved').hidden=d;$('#tDisc').setAttribute('aria-selected',d);$('#tSaved').setAttribute('aria-selected',!d);window.scrollTo(0,0)};
+$('#tDisc').onclick=()=>tab('disc');$('#tSaved').onclick=()=>tab('saved');
+
+/* hide the top bar while scrolling down */
+let lastY=scrollY;
+addEventListener('scroll',()=>{const y=scrollY;if(Math.abs(y-lastY)<6)return;document.body.classList.toggle('hide',y>lastY&&y>90);lastY=y},{passive:true});
+
+/* ---------- recipe sheet ---------- */
+const dlg=$('#dlg');let cur=null,alts=[];
+const altList=(list,head,showSpice)=>list.length?`${head?`<h3 style="margin-top:6px">${head}</h3>`:''}<div class="alts">${list.map((a,i)=>`<button class="alt" data-i="${i}"><div><b>${esc(a.name)}</b>${showSpice&&a.spice?` · ${a.spice}/10`:''}${a.source==='tiktok'?' · TikTok':a.source==='original'?' · Claude original':''}<span>${esc(a.why)}</span></div><i>Open</i></button>`).join('')}</div>`:'<p class="sub" style="margin:0">No other built-in dishes fit with your current settings.</p>';
+const bindAlts=el=>el.querySelectorAll('.alt').forEach(b=>b.onclick=()=>openDish(alts[+b.dataset.i]));
+const openDish=r=>{cur=r=fresh(r);
+ $('#dName').textContent=r.name;
+ $('#dMeta').innerHTML=badge(r)+(timeTxt(r)?`<span>${esc(timeTxt(r))}</span>`:'')+(r.difficulty?`<span>${esc(r.difficulty)}</span>`:'')+(r.seasons?`<span>${r.seasons.length===4?'All year':r.seasons.split('').map(c=>SEAS.find(s=>s[0]===c)[1]).join(', ')}</span>`:'');
+ $('#dWhy').textContent=r.why||'';
+ const orig=r.source==='original';
+ $('#dSrc').textContent=orig?'Created by Claude for this app, so you won’t find it on recipe sites. The method is below and serves 2.':r.ai?'Suggested by Claude. The buttons search for it on each site.':'A known dish. The buttons open a search for it on each site, where you’ll find full recipes.';
+ $('#dLinks').hidden=orig;
+ $('#dLinks').innerHTML=`<a class="bbc" href="${bbc(r)}" target="_blank" rel="noopener">BBC Good Food</a><a class="wai" href="${wai(r)}" target="_blank" rel="noopener">Waitrose</a><a class="tt" href="${tt(r)}" target="_blank" rel="noopener">TikTok</a>`;
+ const n=r.spice||0;
+ $('#dHeat').textContent=n?`Spice ${n}/10`:'Spice not rated';$('#dHeatTxt').textContent=n?heatWord(n):'';
+ $('#dGauge').innerHTML=Array.from({length:10},(_,i)=>`<i style="${i<n?`background:${heatCol(i+1)}`:''}"></i>`).join('');
+ $('#simBtn').hidden=!n;$('#simOut').innerHTML='';
+ const ings=arr(r.ingredients);
+ $('#dIngs').innerHTML=ings.length?ings.map((x,i)=>{const h=haveIt(x);return `<li><label><input type="checkbox" data-i="${i}"><span>${esc(x)}</span><span class="st" data-h="${h?1:0}">${h?'In your list':'Got it'}</span></label></li>`}).join(''):'<li class="sub">No ingredient list for this one.</li>';
+ $('#dIngs').querySelectorAll('input').forEach(c=>c.onchange=()=>{const s=c.parentElement.querySelector('.st');s.textContent=c.checked?'Don’t have':(s.dataset.h==='1'?'In your list':'Got it');$('#swapBtn').disabled=!missing().length});
+ $('#dMethod').innerHTML=r.steps?`<h3 style="margin-bottom:10px">Method</h3><ol class="method">${r.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'';
+ $('#swapBtn').disabled=true;$('#dOut').innerHTML='';
+ if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+};
+const missing=()=>[...$('#dIngs').querySelectorAll('input:checked')].map(c=>arr(cur.ingredients)[+c.dataset.i]);
+$('#dClose').onclick=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+const similar=(r,miss,n)=>{const t=tagsOf(r),ri=arr(r.ingredients);
+ return pool().filter(d=>d.name!==r.name&&!miss.some(m=>d.ingredients.some(i=>i===m||match(m,i))))
+  .map(d=>({d,s:tagsOf(d).filter(x=>t.includes(x)).length*3+d.ingredients.filter(i=>ri.includes(i)).length*1.5+d.ingredients.filter(haveIt).length*2-Math.abs((d.spice||1)-(r.spice||1))*0.5+Math.random()}))
+  .sort((a,b)=>b.s-a.s).slice(0,n).map(x=>x.d)};
+
+$('#simBtn').onclick=()=>{const n=cur.spice,t=tagsOf(cur);
+ alts=basePool().filter(d=>d.name!==cur.name&&d.spice)
+  .map(d=>({d,s:Math.abs(d.spice-n)*10-tagsOf(d).filter(x=>t.includes(x)).length-(st.season&&d.seasons.includes(st.season)?1:0)+Math.random()*1.5}))
+  .sort((a,b)=>a.s-b.s).slice(0,3).map(x=>x.d);
+ const exact=alts.filter(d=>d.spice===n).length;
+ $('#simOut').innerHTML=`<p class="sub" style="margin:0 0 8px">${exact===alts.length?`All rated ${n}/10, the same heat as this dish.`:`The closest heat to ${n}/10 we have.`}</p>${altList(alts,'',true)}`;
+ bindAlts($('#simOut'));
+};
+
+$('#swapBtn').onclick=()=>{const miss=missing(),ings=arr(cur.ingredients),main=ings.slice(0,2);
+ const rows=miss.map(m=>({m,o:swapsFor(m)}));
+ const noSwap=rows.filter(x=>!x.o),mainGone=noSwap.some(x=>main.includes(x.m));
+ const verdict=mainGone?'That’s a main ingredient with no easy swap, so one of the meals below might suit you better.':!noSwap.length?'Good news: you can still make this with the swaps below.':'You can still make it. Anything without a swap listed is usually fine to leave out.';
+ alts=similar(cur,miss,3);
+ $('#dOut').innerHTML=`<p class="verdict">${esc(verdict)}</p><h3 style="margin-top:6px">Swaps</h3><div class="swaps">${rows.map(x=>`<div class="sw"><b>Instead of ${esc(x.m)}</b>${x.o?`<ul>${x.o.map(([s,t])=>`<li><strong>${esc(s)}</strong> · ${esc(t)}</li>`).join('')}</ul>`:'<span class="sub" style="margin:0">No swap stored. Leave it out, or check a recipe site for ideas.</span>'}</div>`).join('')}</div>${altList(alts,'Or try instead')}`;
+ bindAlts($('#dOut'));
+};
+$('#altBtn').onclick=()=>{alts=similar(cur,missing(),4);$('#dOut').innerHTML=altList(alts,'Or try instead');bindAlts($('#dOut'))};
+
+/* ---------- optional: Claude ideas (only when available online) ---------- */
+let sample=null;
+try{const p=window.claude?.use?.('sample');if(p)p.then(s=>{if(s){sample=s;$('#aiBox').hidden=false}}).catch(()=>{})}catch(e){}
+$('#aiBtn').onclick=async()=>{
+ if(!sample)return;const b=$('#aiBtn');b.disabled=true;b.textContent='Thinking…';
+ const prompt=`Suggest 6 dishes for a UK home cook. Avoid these, which they already have: ${DB.map(d=>d.name).join(', ')}.
+Ingredients they have: ${st.ing.join(', ')||'not given'}. Fancy: ${st.crave.join(', ')||'anything'}. Mood: ${st.mood.join(', ')||'not given'}. Season: ${st.season?SEAS.find(s=>s[0]===st.season)[1]:'any'}. Max spice: ${st.spice}/10. Max time: ${st.time?st.time+' min':'any'}. Diet: ${st.diet||'none'} (strict).
+${st.tiktok?'Include a couple of real viral TikTok recipes if they fit.':'No TikTok trends.'} Only well-known dishes that recipe sites will have. British English.
+Reply with JSON only: an array of objects with keys "name", "source" ("tiktok" or "classic"), "mins" (number), "difficulty" ("Easy","Medium" or "Challenging"), "why" (one friendly sentence), "spice" (1 to 10, 1 = no heat), "seasons" (letters from "psaw" for spring, summer, autumn, winter), "ingredients" (5-10 main ingredients, short lowercase names, no salt, pepper, oil or water), "tags" (array from: comfort quick healthy protein spicy pasta curry soup fresh fakeaway sweet fancy adventure).`;
+ try{let r=await sample.json(prompt,{modelTier:'quick',cache:false});
+  r=(Array.isArray(r)?r:r?.dishes||[]).filter(x=>x&&typeof x.name==='string').map(x=>({name:x.name,why:String(x.why||''),difficulty:String(x.difficulty||''),source:x.source==='tiktok'?'tiktok':'classic',mins:+x.mins||0,spice:Math.min(10,Math.max(1,Math.round(+x.spice||1))),seasons:/^[psaw]+$/.test(x.seasons||'')?x.seasons:'psaw',ingredients:arr(x.ingredients),tags:arr(x.tags),ai:true})).slice(0,8);
+  if(!r.length)throw 0;
+  $('#rtitle').textContent='More ideas from Claude';$('#note').textContent=`${r.length} extra dishes. Swaps and spice matching work on these too.`;render('cards',r);
+ }catch(e){$('#note').textContent=e?.code==='rate_limited'?'Too many requests. Try again in a minute.':'Couldn’t get ideas from Claude right now. The built-in search still works.'}
+ finally{b.disabled=false;b.textContent='More ideas from Claude'}
+};
+}
+</script>
+</body>
+</html>
