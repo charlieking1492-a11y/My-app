@@ -1,5 +1,5 @@
 // Keeps the app working offline once it has been opened from its own web address.
-const CACHE = 'wfd-v11';
+const CACHE = 'wfd-v12';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
