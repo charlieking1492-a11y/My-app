@@ -241,7 +241,7 @@ body.snap .panel{transition:top .22s cubic-bezier(.2,.7,.2,1),max-height .22s}
 .card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(40,20,15,.08),0 12px 28px rgba(40,20,15,.12)}
 .card .art{height:128px;background:var(--c);position:relative;display:grid;place-items:center}
 .card .art>svg{width:76px;height:76px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.12))}
-.card .badge{position:absolute;left:10px;top:10px}
+.card .art>.badge{position:absolute;left:10px;top:10px;max-width:calc(100% - 70px);overflow:hidden;text-overflow:ellipsis}
 .card .tm{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);color:#1d1514;border-radius:99px;font-size:12px;font-weight:800;padding:2px 9px}
 .heart{position:absolute;top:8px;right:8px;border:0;background:rgba(255,255,255,.92);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;z-index:2}
 .heart svg{width:20px;height:20px;fill:none;stroke:#d7263d;stroke-width:2}
@@ -423,12 +423,16 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,10,10,.55)}
 #dlg{width:min(720px,100%);max-height:92vh;border-radius:26px;margin:auto;overflow:auto}
 @media(max-width:640px){#dlg{margin:auto 0 0;max-width:100%;border-radius:24px 24px 0 0;max-height:95vh;padding-bottom:env(safe-area-inset-bottom)}}
-.dart{background:var(--c);padding:18px 20px 22px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;color:#1d1514}
-.dart #dIcon{padding-top:46px}.dart svg.ic{width:96px;height:96px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.15))}
+.dart{background:var(--c);padding:0 20px 22px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;color:#1d1514}
+.dart svg.ic{width:96px;height:96px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.15))}
 .dart h2{font-size:clamp(28px,5vw,40px);margin-top:10px}
 .dart{color:light-dark(#1d1514,#f6eeec)}
-.dtop{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;gap:8px;padding:10px 12px 0;margin-bottom:-54px;pointer-events:none}
-.dtop button{pointer-events:auto;border:0;background:rgba(255,255,255,.92);color:#1d1514;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.dtop{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--c);transition:box-shadow .2s}
+.dtop .tt{flex:1;font-family:"DM Serif Display",Georgia,serif;font-size:20px;color:light-dark(#1d1514,#f6eeec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s;padding-left:8px}
+#dlg.scrolled .dtop{box-shadow:0 2px 12px rgba(0,0,0,.14)}
+#dlg.scrolled .dtop .tt{opacity:1}
+#dName:focus{outline:none}
+.dtop button{border:0;background:rgba(255,255,255,.92);color:#1d1514;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .dtop button svg{width:20px;height:20px}
 .dtop .hrt[aria-pressed=true] svg{fill:#d7263d}
 .sh{padding:18px 20px 24px;display:grid;gap:16px}
@@ -486,8 +490,8 @@ dialog::backdrop{background:rgba(20,10,10,.55)}
 .toast.on{transform:translateX(-50%) translateY(0)}
 </style>
 <dialog id="dlg" aria-labelledby="dName">
- <div class="dtop"><button class="hrt" id="dSave" aria-label="Save recipe" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#d7263d" stroke-width="2.2"><path d="M12 20s-7-4.3-8.8-8.7C1.9 8.2 3.9 5 7.1 5c1.9 0 3.4 1 4.1 2.4h1.6C13.5 6 15 5 16.9 5c3.2 0 5.2 3.2 3.9 6.3C19 15.7 12 20 12 20z"/></svg></button><button id="dClose" aria-label="Close">×</button></div>
- <div class="dart" id="dArt"><div><span id="dBadge"></span><h2 id="dName"></h2><div class="dmeta" id="dMeta" style="margin-top:10px"></div></div><div id="dIcon"></div></div>
+ <div class="dtop"><span class="tt" id="dTT" aria-hidden="true"></span><button class="hrt" id="dSave" aria-label="Save recipe" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#d7263d" stroke-width="2.2"><path d="M12 20s-7-4.3-8.8-8.7C1.9 8.2 3.9 5 7.1 5c1.9 0 3.4 1 4.1 2.4h1.6C13.5 6 15 5 16.9 5c3.2 0 5.2 3.2 3.9 6.3C19 15.7 12 20 12 20z"/></svg></button><button id="dClose" aria-label="Close">×</button></div>
+ <div class="dart" id="dArt"><div><span id="dBadge"></span><h2 id="dName" tabindex="-1" autofocus></h2><div class="dmeta" id="dMeta" style="margin-top:10px"></div></div><div id="dIcon"></div></div>
  <div class="sh">
   <p class="why" id="dWhy"></p>
   <p class="banner" id="dSrc"></p>
@@ -1198,7 +1202,7 @@ const verdict=()=>{const m=Object.keys(chosen);if(!m.length){$('#dOut').innerHTM
  const main=m.some(i=>+i<2&&/^leave/i.test(chosen[i]));
  $('#dOut').innerHTML=`<p class="verdict">${main?'You’re leaving out a main ingredient, so a different meal might suit you better. Tap Suggest a different meal.':`${m.length} swap${m.length>1?'s':''} chosen. You can still make this.`}</p>`};
 const openDish=r=>{cur=r=fresh(r);chosen={};
- $('#dArt').style.setProperty('--c',catColor(r));$('#dIcon').innerHTML=icon(r,'ic');$('#dBadge').innerHTML=badge(r);
+ dlg.style.setProperty('--c',catColor(r));$('#dTT').textContent=r.name;dlg.classList.remove('scrolled');$('#dIcon').innerHTML=icon(r,'ic');$('#dBadge').innerHTML=badge(r);
  $('#dName').textContent=r.name;
  $('#dMeta').innerHTML=[timeTxt(r)&&(timeTxt(r)+(r.est?' (est.)':'')),r.difficulty,r.seasons&&(r.seasons.length===4?'All year':r.seasons.split('').map(c=>SEAS.find(s=>s[0]===c)[1]).join(', '))].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
  $('#dWhy').textContent=r.why||'';$('#dWhy').hidden=!r.why;
@@ -1232,6 +1236,7 @@ const openDish=r=>{cur=r=fresh(r);chosen={};
 $('#dClose').onclick=()=>dlg.close();
 dlg.addEventListener('close',()=>{if(location.hash.startsWith('#r-'))setHash($('#vSaved').hidden?'':'saved')});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+dlg.addEventListener('scroll',()=>dlg.classList.toggle('scrolled',dlg.scrollTop>110),{passive:true});
 $('#dSave').onclick=()=>toggleSave(cur);
 $('#shopAll').onclick=()=>{arr(cur.ingredients).forEach((x,i)=>{if(x==='see recipe'||haveIt(x)||BASIC.has(x))return;const c=chosen[i];if(c&&/^leave/i.test(c))return;addShop(c||x,cur.name)});toast('Ingredients added to your shopping list')};
 const similar=(r,miss,n)=>{const t=tagsOf(r),ri=arr(r.ingredients);
